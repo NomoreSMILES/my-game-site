@@ -7,6 +7,10 @@ const status = player.querySelector(".player-status");
 const progress = player.querySelector("progress");
 const warning = player.querySelector(".player-warning");
 const build = "Build/" + encodeURIComponent(player.dataset.build);
+if (player.dataset.splash) {
+  const splashUrl = "Build/" + encodeURIComponent(player.dataset.splash);
+  canvas.style.background = 'url("' + splashUrl + '") center / cover';
+}
 
 function showBanner(message, type) {
   const notice = document.createElement("div");
@@ -47,11 +51,11 @@ startButton.addEventListener("click", async () => {
   try {
     if (typeof createUnityInstance !== "function") await loadUnityScript();
     const unity = await createUnityInstance(canvas, {
-      dataUrl: build + ".data",
-      frameworkUrl: build + ".framework.js",
-      codeUrl: build + ".wasm",
+      dataUrl: build + ".data" + (player.dataset.suffix || ""),
+      frameworkUrl: build + ".framework.js" + (player.dataset.suffix || ""),
+      codeUrl: build + ".wasm" + (player.dataset.suffix || ""),
       streamingAssetsUrl: "StreamingAssets",
-      companyName: "No more Smiles inc",
+      companyName: player.dataset.company || "No more Smiles inc",
       productName: player.dataset.product,
       productVersion: player.dataset.version,
       showBanner
