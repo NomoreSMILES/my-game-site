@@ -51,6 +51,7 @@ startButton.addEventListener("click", async () => {
   try {
     if (typeof createUnityInstance !== "function") await loadUnityScript();
     const unity = await createUnityInstance(canvas, {
+      
       dataUrl: build + ".data" + (player.dataset.suffix || ""),
       frameworkUrl: build + ".framework.js" + (player.dataset.suffix || ""),
       codeUrl: build + ".wasm" + (player.dataset.suffix || ""),
@@ -60,9 +61,15 @@ startButton.addEventListener("click", async () => {
       productVersion: player.dataset.version,
       showBanner
     }, amount => {
-      progress.value = amount;
-    });
-    const shouldFocus = document.activeElement === startButton || document.activeElement === document.body;
+  progress.value = amount;
+});
+
+// MoreSmiles Party integration
+if (typeof window.partyUnityReady === "function") {
+  window.partyUnityReady(unity);
+}
+
+const shouldFocus = document.activeElement === startButton || document.activeElement === document.body;
     cover.hidden = true;
     fullscreen.disabled = false;
     fullscreen.onclick = () => unity.SetFullscreen(1);
