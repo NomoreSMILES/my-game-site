@@ -28,11 +28,46 @@ function challengeView(){const c=state.challenge;return `<h2>${esc(c.title)} •
 function renderDisplay(){if(!state){app.innerHTML='<p>Waiting for room…</p>';return}let inner=state.screen==='clue'&&state.clue?renderClue(state.clue):state.screen==='arcade'&&state.challenge?challengeView():board();app.innerHTML=`<h1>🎄 MoreSmiles Jeopardy</h1><p>Round ${(state.round||0)+1} · Room ${esc(room)}</p>${inner}${scores()}`;tick()}
 function renderHost(){if(!state)return;const c=state.challenge,q=state.clue;app.innerHTML=`<h1>Host controller</h1><p>Room <strong>${esc(room)}</strong> · <a target="_blank" rel="noopener" href="${esc(url('display'))}">Open TV display</a> · <a target="_blank" rel="noopener" href="${esc(url('join'))}">Player link</a></p><div id="nav" class="row"></div>${scores()}<div id="controls" class="panel"></div><div id="extra"></div>`;const nav=el('nav'),controls=el('controls'),extra=el('extra');
 nav.append(button('Round 1',()=>update(rr,{round:0}),state.screen!=='board'),button('Round 2',()=>update(rr,{round:1}),state.screen!=='board'));
+nav.append(
+    button(
+        'Final Jeopardy',
+        openFinal,
+        state.screen !== 'board' ||
+        state.round !== 1 ||
+        !!state.used?.final
+    )
+);
 if(state.screen==='board'){controls.innerHTML=board();controls.querySelectorAll('[data-key]').forEach(b=>b.onclick=async()=>{try{await choose(b.dataset.key)}catch(e){alert(e.message)}})}
 if(state.screen==='clue'&&q){const [r,col,row]=q.key.split('-').map(Number),local=bank[r]?.categories[col]?.clues[row];controls.innerHTML=`<h2>${money(q.value)} clue</h2><p>${esc(q.prompt)}</p><p>Private answer: <strong>${esc(local?.answer||'Load the original question bank')}</strong></p><div class="row" id="clue-buttons"></div>`;el('clue-buttons').append(button('Reveal on TV',()=>update(ref(db,`rooms/${room}/clue`),{revealed:true,answer:local.answer}),!local||q.revealed),button('No correct answer / finish',()=>finishClue(null,0)));for(const [id,t] of teams()){const d=document.createElement('div');d.className='row';d.append(document.createTextNode(t.name+' '),button('+'+money(q.value),()=>finishClue(id,q.value)),button('−'+money(q.value),()=>adjust(id,-q.value)));extra.append(d)}}
 if(state.screen==='arcade'&&c){controls.innerHTML=challengeView();const row=document.createElement('div');row.className='row';controls.append(row);if(c.phase==='lobby'){row.append(button('Start (3 second countdown)',startChallenge,entries().length===0),button('Cancel',()=>closeChallenge(null,true)))}if(c.phase==='running'){const sorted=entries(),unique=sorted.length>0&&(sorted.length===1||sorted[0][1].score>sorted[1][1].score);row.append(button('Close & award top score',()=>closeChallenge('AUTO'),now()<c.endAt||!unique));if(!unique){const p=document.createElement('p');p.textContent='Tie or no score: choose a winner manually after the timer, or close with no award.';controls.append(p)}for(const [id] of sorted)row.append(button('Award '+teamName(id),()=>closeChallenge(id),now()<c.endAt));row.append(button('Close without award',()=>closeChallenge(null),now()<c.endAt))}if(c.phase==='complete')row.append(button('Back to board',()=>update(rr,{screen:'board'})));tick()}
 const details=document.createElement('details');details.innerHTML='<summary>Manual score correction</summary>';for(const [id,t] of teams()){const d=document.createElement('div');d.className='row';d.append(document.createTextNode(t.name+' '),button('+100',()=>adjust(id,100)),button('−100',()=>adjust(id,-100)));details.append(d)}extra.append(details)}
 async function choose(key){const [r,c,i]=key.split('-').map(Number),q=bank[r].categories[c].clues[i];await runTransaction(rr,s=>{if(!s||s.screen!=='board'||s.round!==r||s.used?.[key])return;if(q.arcade){s.challenge={id:crypto.randomUUID(),key,title:q.prompt,value:q.value,url:gameUrl(q.arcade.url).href,seconds:q.arcade.seconds,phase:'lobby'};s.screen='arcade'}else{s.clue={key,value:q.value,prompt:q.prompt,revealed:false,...(q.media?{media:q.media}:{})};s.screen='clue'}return s})}
+async function openFinal() {
+    const challengeId = crypto.randomUUID();
+
+    await runTransaction(rr, s => {
+        if (!s ||
+            s.screen !== 'board' ||
+            s.round !== 1 ||
+            s.used?.final) {
+            return;
+        }
+
+        s.challenge = {
+            id: challengeId,
+            key: 'final',
+            title: 'FINAL JEOPARDY',
+            value: 5000,
+            url: gameUrl('final-countdown.html').href,
+            seconds: 60,
+            phase: 'lobby'
+        };
+
+        s.screen = 'arcade';
+
+        return s;
+    });
+}
 async function adjust(id,n){await runTransaction(ref(db,`rooms/${room}/teams/${id}/score`),s=>(s||0)+n)}
 async function finishClue(id,n){const key=state.clue.key;await runTransaction(rr,s=>{if(s?.screen!=='clue'||s.clue?.key!==key||s.used?.[key])return;if(id)s.teams[id].score+=n;s.used={...s.used,[key]:true};s.screen='board';return s})}
 async function startChallenge(){const id=state.challenge.id;const startAt=Math.round(now()+3000);await runTransaction(rr,s=>{if(s?.challenge?.id!==id||s.challenge.phase!=='lobby')return;s.challenge={...s.challenge,phase:'running',startAt,endAt:startAt+s.challenge.seconds*1000};return s})}
