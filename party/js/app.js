@@ -1,89 +1,763 @@
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInAnonymously,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {getDatabase,ref,onValue,set,update,runTransaction} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
-import {firebaseConfig} from './firebase-config.js';
-import {starterBank} from './questions.js';
-const app=document.querySelector('#app'),status=document.querySelector('#status');
-const params=new URLSearchParams(location.search),mode=params.get('mode')||'home';
-const room=(params.get('room')||'').toUpperCase();
-const validRoom=/^[A-Z0-9]{8}$/.test(room);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=v=>'$'+Number(v||0).toLocaleString();
-const url=(m,r=room)=>{const u=new URL('./',location.href);u.searchParams.set('mode',m);if(r)u.searchParams.set('room',r);return u.href};
-const gameUrl=v=>{const u=new URL(v,location.href);if(!['https:','http:'].includes(u.protocol)||u.origin!==location.origin)throw Error('Game/media must use the same website origin.');return u};
-function button(text,fn,disabled=false){const b=document.createElement('button');b.textContent=text;b.disabled=disabled;b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message||e)}finally{if(b.isConnected)b.disabled=disabled}};return b}
-function el(id){return document.getElementById(id)}
-function readBank(){try{return validateBank(JSON.parse(localStorage.getItem('party-bank')))}catch{return structuredClone(starterBank)}}
-function validateBank(b){if(!Array.isArray(b)||b.length!==2)throw Error('Two rounds required.');b.forEach((r,ri)=>{if(r.categories?.length!==5)throw Error('Five categories per round required.');r.categories.forEach(c=>{if(typeof c.name!=='string'||!c.name.trim()||c.clues?.length!==5)throw Error('Each category needs a name and five clues.');c.clues.forEach((q,i)=>{if(q.value!==(ri*5+i+1)*200||typeof q.prompt!=='string'||typeof q.answer!=='string')throw Error('Invalid clue or dollar value.');if(q.arcade){gameUrl(q.arcade.url);if(!Number.isInteger(q.arcade.seconds)||q.arcade.seconds<10||q.arcade.seconds>180)throw Error('Arcade duration: 10–180 seconds.')}if(q.media){gameUrl(q.media.url);if(!['image','audio','video'].includes(q.media.type))throw Error('Unknown media type.')}})})});return b}
-let bank=readBank(),db,auth,user,rr,offset=0,connected=false,state=null;
-const now=()=>Date.now()+offset;
-const teams=()=>Object.entries(state?.teams||{});
-const entries=()=>Object.entries(state?.entries?.[state?.challenge?.id]||{}).sort((a,b)=>b[1].score-a[1].score);
-const teamName=id=>state?.teams?.[id]?.name||id;
-function scores(){return `<div class="scores">${teams().map(([id,t])=>`<div class="score">${esc(t.name)}<strong>${money(t.score)}</strong></div>`).join('')}</div>`}
-function leaderboard(){return entries().map(([id,p],i)=>`<div class="rank"><span>${i+1}. ${esc(teamName(id))}</span><strong>${Number(p.score).toLocaleString()}</strong></div>`).join('')||'<p class="muted">Waiting for teams to claim a slot.</p>'}
-function board(){const r=state.round||0, cats=state.board?.[r]||[];let html=`<div class="board ${r===1?'green':''}">`;for(let i=0;i<5;i++)html+=`<div class="tile category">${esc(cats[i])}</div>`;for(let row=0;row<5;row++)for(let col=0;col<5;col++){const k=`${r}-${col}-${row}`,used=!!state.used?.[k];html+=`<${mode==='host'?'button':'div'} class="tile ${used?'used':''}" ${mode==='host'?`data-key="${k}" ${used?'disabled':''}`:''}>${used?'':money((r*5+row+1)*200)}</${mode==='host'?'button':'div'}>`}return html+'</div>'}
-function renderClue(c){let media='';if(c.media){try{const u=esc(gameUrl(c.media.url).href);if(c.media.type==='image')media=`<img class="clue-media" src="${u}" alt="Clue image">`;if(c.media.type==='audio')media=`<audio controls src="${u}"></audio>`;if(c.media.type==='video')media=`<video controls src="${u}"></video>`}catch{media='<p>Media unavailable.</p>'}}return `<div class="clue">${esc(c.revealed?c.answer:c.prompt)}</div>${media}`}
-function challengeView(){const c=state.challenge;return `<h2>${esc(c.title)} • ${money(c.value)}</h2><p>Room: <strong>${esc(room)}</strong> · <a href="${esc(url('join'))}">Join challenge</a></p><div class="clock" id="clock">--:--</div><div id="rankings">${leaderboard()}</div>${c.phase==='complete'?`<h2>${c.winner?esc(teamName(c.winner))+' wins!':'Challenge closed — no award'}</h2>`:''}`}
-function renderDisplay(){if(!state){app.innerHTML='<p>Waiting for room…</p>';return}let inner=state.screen==='clue'&&state.clue?renderClue(state.clue):state.screen==='arcade'&&state.challenge?challengeView():board();app.innerHTML=`<h1>🎄 MoreSmiles Jeopardy</h1><p>Round ${(state.round||0)+1} · Room ${esc(room)}</p>${inner}${scores()}`;tick()}
-function renderHost(){if(!state)return;const c=state.challenge,q=state.clue;app.innerHTML=`<h1>Host controller</h1><p>Room <strong>${esc(room)}</strong> · <a target="_blank" rel="noopener" href="${esc(url('display'))}">Open TV display</a> · <a target="_blank" rel="noopener" href="${esc(url('join'))}">Player link</a></p><div id="nav" class="row"></div>${scores()}<div id="controls" class="panel"></div><div id="extra"></div>`;const nav=el('nav'),controls=el('controls'),extra=el('extra');
-nav.append(button('Round 1',()=>update(rr,{round:0}),state.screen!=='board'),button('Round 2',()=>update(rr,{round:1}),state.screen!=='board'));
-nav.append(
-    button(
-        'Final Jeopardy',
-        openFinal,
-        state.screen !== 'board' ||
-        state.round !== 1 ||
-        !!state.used?.final
-    )
-);
-if(state.screen==='board'){controls.innerHTML=board();controls.querySelectorAll('[data-key]').forEach(b=>b.onclick=async()=>{try{await choose(b.dataset.key)}catch(e){alert(e.message)}})}
-if(state.screen==='clue'&&q){const [r,col,row]=q.key.split('-').map(Number),local=bank[r]?.categories[col]?.clues[row];controls.innerHTML=`<h2>${money(q.value)} clue</h2><p>${esc(q.prompt)}</p><p>Private answer: <strong>${esc(local?.answer||'Load the original question bank')}</strong></p><div class="row" id="clue-buttons"></div>`;el('clue-buttons').append(button('Reveal on TV',()=>update(ref(db,`rooms/${room}/clue`),{revealed:true,answer:local.answer}),!local||q.revealed),button('No correct answer / finish',()=>finishClue(null,0)));for(const [id,t] of teams()){const d=document.createElement('div');d.className='row';d.append(document.createTextNode(t.name+' '),button('+'+money(q.value),()=>finishClue(id,q.value)),button('−'+money(q.value),()=>adjust(id,-q.value)));extra.append(d)}}
-if(state.screen==='arcade'&&c){controls.innerHTML=challengeView();const row=document.createElement('div');row.className='row';controls.append(row);if(c.phase==='lobby'){row.append(button('Start (3 second countdown)',startChallenge,entries().length===0),button('Cancel',()=>closeChallenge(null,true)))}if(c.phase==='running'){const sorted=entries(),unique=sorted.length>0&&(sorted.length===1||sorted[0][1].score>sorted[1][1].score);row.append(button('Close & award top score',()=>closeChallenge('AUTO'),now()<c.endAt||!unique));if(!unique){const p=document.createElement('p');p.textContent='Tie or no score: choose a winner manually after the timer, or close with no award.';controls.append(p)}for(const [id] of sorted)row.append(button('Award '+teamName(id),()=>closeChallenge(id),now()<c.endAt));row.append(button('Close without award',()=>closeChallenge(null),now()<c.endAt))}if(c.phase==='complete')row.append(button('Back to board',()=>update(rr,{screen:'board'})));tick()}
-const details=document.createElement('details');details.innerHTML='<summary>Manual score correction</summary>';for(const [id,t] of teams()){const d=document.createElement('div');d.className='row';d.append(document.createTextNode(t.name+' '),button('+100',()=>adjust(id,100)),button('−100',()=>adjust(id,-100)));details.append(d)}extra.append(details)}
-async function choose(key){const [r,c,i]=key.split('-').map(Number),q=bank[r].categories[c].clues[i];await runTransaction(rr,s=>{if(!s||s.screen!=='board'||s.round!==r||s.used?.[key])return;if(q.arcade){s.challenge={id:crypto.randomUUID(),key,title:q.prompt,value:q.value,url:gameUrl(q.arcade.url).href,seconds:q.arcade.seconds,phase:'lobby'};s.screen='arcade'}else{s.clue={key,value:q.value,prompt:q.prompt,revealed:false,...(q.media?{media:q.media}:{})};s.screen='clue'}return s})}
-async function openFinal() {
-    const challengeId = crypto.randomUUID();
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import { firebaseConfig } from './firebase-config.js';
+import { starterBank } from "./questions.js?v=space2";
+const app = document.querySelector('#app'), status = document.querySelector('#status');
+const params = new URLSearchParams(location.search), mode = params.get('mode') || 'home';
+const room = (params.get('room') || '').toUpperCase();
+const validRoom = /^[A-Z0-9]{8}$/.test(room);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+const money = v => '$' + Number(v || 0).toLocaleString();
+const url = (m, r = room) => {
+  const u = new URL('./', location.href);
+  u.searchParams.set('mode', m);
+  if (r)
+    u.searchParams.set('room', r);
+  return u.href;
+};
+const gameUrl = v => {
+  const u = new URL(v, location.href);
+  if (!['https:', 'http:'].includes(u.protocol) || u.origin !== location.origin)
+    throw Error('Game/media must use the same website origin.');
+  return u;
+};
 
-    await runTransaction(rr, s => {
-        if (!s ||
-            s.screen !== 'board' ||
-            s.round !== 1 ||
-            s.used?.final) {
-            return;
-        }
-
-        s.challenge = {
-            id: challengeId,
-            key: 'final',
-            title: 'FINAL JEOPARDY',
-            value: 5000,
-            url: gameUrl('final-countdown.html').href,
-            seconds: 60,
-            phase: 'lobby'
-        };
-
-        s.screen = 'arcade';
-
-        return s;
-    });
+function button(text, fn, disabled = false) {
+  const b = document.createElement('button');
+  b.textContent = text;
+  b.disabled = disabled;
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await fn();
+    }
+    catch (e) {
+      alert(e.message || e);
+    }
+    finally {
+      if (b.isConnected)
+        b.disabled = disabled;
+    }
+  };
+  return b;
 }
-async function adjust(id,n){await runTransaction(ref(db,`rooms/${room}/teams/${id}/score`),s=>(s||0)+n)}
-async function finishClue(id,n){const key=state.clue.key;await runTransaction(rr,s=>{if(s?.screen!=='clue'||s.clue?.key!==key||s.used?.[key])return;if(id)s.teams[id].score+=n;s.used={...s.used,[key]:true};s.screen='board';return s})}
-async function startChallenge(){const id=state.challenge.id;const startAt=Math.round(now()+3000);await runTransaction(rr,s=>{if(s?.challenge?.id!==id||s.challenge.phase!=='lobby')return;s.challenge={...s.challenge,phase:'running',startAt,endAt:startAt+s.challenge.seconds*1000};return s})}
-async function closeChallenge(winner,cancel=false){const id=state.challenge.id;await runTransaction(rr,s=>{const c=s?.challenge;if(!c||c.id!==id||c.phase==='complete')return;if(cancel){if(c.phase!=='lobby')return;s.screen='board';s.challenge=null;return s}if(c.phase!=='running'||now()<c.endAt)return;let selected=winner;if(selected==='AUTO'){const ranked=Object.entries(s.entries?.[id]||{}).sort((a,b)=>b[1].score-a[1].score);if(!ranked.length||(ranked.length>1&&ranked[0][1].score===ranked[1][1].score))return;selected=ranked[0][0]}if(selected&&!s.entries?.[id]?.[selected])return;if(selected)s.teams[selected].score+=c.value;s.used={...s.used,[c.key]:true};s.challenge={...c,phase:'complete',winner:selected||''};return s})}
-let frame=null,frameOrigin='',currentChallenge='',selectedTeam='',best=0,sent=0,writing=false,lastActive=null,ready=false,scoreError='';
-function initJoin(){app.innerHTML='<h1>Arcade challenge</h1><div id="join-info" class="panel"></div><div id="slots" class="row"></div><p id="my-status" role="status"></p><div id="game-frame"></div><div id="join-ranks"></div>';}
-function renderJoin(){if(!state)return;if(!el('join-info'))initJoin();const c=state.screen==='arcade'?state.challenge:null;if(c?.id!==currentChallenge){currentChallenge=c?.id||'';selectedTeam='';best=sent=0;frame=null;ready=false;lastActive=null;scoreError='';el('game-frame').replaceChildren()}
-if(!c){el('join-info').textContent='Waiting for the host to select an arcade challenge.';el('slots').replaceChildren();el('join-ranks').replaceChildren();el('my-status').textContent='';return}el('join-info').innerHTML=`<h2>${esc(c.title)}</h2><div class="clock" id="clock">--:--</div>`;const claimed=entries().find(([,p])=>p.uid===user.uid);if(claimed&&!selectedTeam){selectedTeam=claimed[0];best=sent=claimed[1].score;loadFrame(c)}el('slots').replaceChildren();if(!selectedTeam&&c.phase==='lobby')for(const [id,t] of teams())el('slots').append(button(t.name,()=>claim(id,c.id),!!state.entries?.[c.id]?.[id]));el('my-status').textContent=selectedTeam?`${teamName(selectedTeam)} · ${ready?'Game ready':'Loading game'} · Score ${best}${scoreError?' · '+scoreError:''}`:c.phase==='lobby'?'Choose one team slot.':'Joining is closed for this round.';el('join-ranks').innerHTML=leaderboard();tick()}
-async function claim(id,cid){const result=await runTransaction(ref(db,`rooms/${room}/entries/${cid}/${id}`),old=>old===null?{uid:user.uid,score:0}:undefined);if(!result.committed)throw Error('Team slot is already taken.')}
-function loadFrame(c){const u=gameUrl(c.url);u.searchParams.set('partyOrigin',location.origin);frameOrigin=u.origin;frame=document.createElement('iframe');frame.title='Arcade game';frame.src=u.href;frame.addEventListener('load',()=>sendState(true));el('game-frame').replaceChildren(frame)}
-function active(){const c=state?.challenge;return !!(connected&&state?.screen==='arcade'&&c?.id===currentChallenge&&c.phase==='running'&&now()>=c.startAt&&now()<c.endAt)}
-function sendState(force=false){if(!frame)return;const a=active();if(force||a!==lastActive){lastActive=a;frame.contentWindow?.postMessage({type:'party-state',active:a},frameOrigin)}}
-window.addEventListener('message',e=>{if(!frame||e.source!==frame.contentWindow||e.origin!==frameOrigin)return;if(e.data?.type==='party-ready'){ready=true;sendState(true);renderJoin()}if(e.data?.type==='party-score'&&active()&&selectedTeam&&Number.isInteger(e.data.score)&&e.data.score>=0&&e.data.score<=1000000){best=Math.max(best,e.data.score);if(el('my-status'))el('my-status').textContent=`${teamName(selectedTeam)} · Score ${best}`}});
-async function flush(){if(writing||!active()||!selectedTeam||best<=sent)return;writing=true;const value=best,cid=currentChallenge,id=selectedTeam;try{await update(ref(db,`rooms/${room}/entries/${cid}/${id}`),{score:value});if(cid===currentChallenge){sent=value;scoreError=''}}catch(e){if(cid===currentChallenge){scoreError='Score sync failed';if(el('my-status'))el('my-status').textContent=scoreError;console.error(e)}}finally{writing=false}}
-let hostExpired=false;
-function tick(){const c=state?.challenge,clock=el('clock');if(clock&&c){const t=c.phase==='lobby'?'READY':c.phase==='complete'?'FINAL':now()<c.startAt?'Starts in '+Math.ceil((c.startAt-now())/1000):(()=>{const s=Math.max(0,Math.ceil((c.endAt-now())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})();clock.textContent=t}if(mode==='join')sendState();if(mode==='host'&&state?.screen==='arcade'&&c?.phase==='running'){const expired=now()>=c.endAt;if(expired&&!hostExpired){hostExpired=true;renderHost()}else if(!expired)hostExpired=false}else hostExpired=false}
-function watchRoom(){rr=ref(db,`rooms/${room}`);onValue(rr,s=>{state=s.val();if(!state){app.innerHTML='<p>Room not found.</p>';return}if(mode==='host')renderHost();if(mode==='display')renderDisplay();if(mode==='join')renderJoin()},e=>{app.textContent='Cannot read room. Check code and Firebase rules. '+e.message})}
-function hostSetup(){app.innerHTML='<h1>Host sign-in</h1><div id="login" class="panel"></div><div id="setup"></div>';if(user&&!user.isAnonymous){el('login').textContent='Signed in as '+user.email+' ';el('login').append(button('Sign out',()=>signOut(auth).then(()=>location.reload())));if(validRoom){watchRoom();return}el('setup').innerHTML='<h2>Create a room</h2><label>Team names (comma separated)<input id="names" value="Team Santa, Team Grinch, Team Snowman"></label><div id="create"></div><h2>Question editor</h2><p>Edit JSON or copy it to save a backup. Only the host browser stores the answers.</p><textarea id="bank"></textarea><div id="bank-actions" class="row"></div>';el('bank').value=JSON.stringify(bank,null,2);el('bank-actions').append(button('Save bank',()=>{bank=validateBank(JSON.parse(el('bank').value));localStorage.setItem('party-bank',JSON.stringify(bank));alert('Saved.')}),button('Reset sample bank',()=>{if(confirm('Replace editor contents?'))el('bank').value=JSON.stringify(starterBank,null,2)}));el('create').append(button('Create room',async()=>{bank=validateBank(JSON.parse(el('bank').value));localStorage.setItem('party-bank',JSON.stringify(bank));const names=el('names').value.split(',').map(x=>x.trim()).filter(Boolean);if(names.length<2||names.length>8||names.some(x=>x.length>40)||new Set(names).size!==names.length)throw Error('Use 2–8 unique team names, max 40 characters each.');const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>chars[n%chars.length]).join('');const teams=Object.fromEntries(names.map((name,i)=>['t'+i,{name,score:0}]));await set(ref(db,`rooms/${code}`),{teams,round:0,screen:'board',board:bank.map(r=>r.categories.map(c=>c.name))});location.href=url('host',code)}))}else{el('login').innerHTML='<label>Email <input id="email" type="email" autocomplete="username"></label><label>Password <input id="pw" type="password" autocomplete="current-password"></label>';el('login').append(button('Sign in',async()=>{await signInWithEmailAndPassword(auth,el('email').value,el('pw').value);location.reload()}))}}
-if(mode==='home'){status.textContent='Party menu';app.innerHTML=`<h1>🎄 MoreSmiles Party</h1><div class="panel"><a href="${esc(url('host',''))}">Host a game / question editor</a><label>Room code <input id="code" maxlength="8" autocomplete="off"></label><div id="menu" class="row"></div></div>`;for(const [m,t] of [['join','Join as player'],['display','Open TV display'],['host','Resume hosting']])el('menu').append(button(t,()=>{const code=el('code').value.trim().toUpperCase();if(!/^[A-Z0-9]{8}$/.test(code))throw Error('Enter an 8-character room code.');location.href=url(m,code)}))}else if(firebaseConfig.apiKey==='PASTE_API_KEY'){status.textContent='Setup required';app.textContent='Add your Firebase config in js/firebase-config.js first.'}else{try{const fb=initializeApp(firebaseConfig);db=getDatabase(fb);auth=getAuth(fb);onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0);onValue(ref(db,'.info/connected'),s=>{connected=!!s.val();status.textContent=connected?'Connected':'Reconnecting…'});let booted=false;onAuthStateChanged(auth,async u=>{if(booted)return;if(!u&&mode!=='host'){try{await signInAnonymously(auth)}catch(e){app.textContent=e.message}return}booted=true;user=u;if(mode==='host')hostSetup();else if(validRoom&&['join','display'].includes(mode))watchRoom();else app.innerHTML='<p>Invalid room. Return to the menu.</p>'});setInterval(tick,150);if(mode==='join')setInterval(flush,250)}catch(e){app.textContent=e.message}}
+
+function el(id) {
+  return document.getElementById(id);
+}
+
+function readBank() {
+  try {
+    const saved = validateBank(JSON.parse(localStorage.getItem("party-bank")));
+    // Upgrade only the original sample tile. Leave custom questions intact.
+    const category = saved[0].categories[4];
+    const sample = category.clues[0];
+    if (category.name === "MoreSmiles Arcade"
+      && sample.prompt === "Tap Rush — test the live leaderboard!"
+      && sample.answer === "Highest score wins"
+      && sample.arcade?.url === "demo.html"
+      && sample.arcade.seconds === 30 && !sample.media) {
+      category.clues[0] = structuredClone(starterBank[0].categories[4].clues[0]);
+    }
+    return saved;
+  }
+  catch {
+    return structuredClone(starterBank);
+  }
+}
+
+function validateBank(b) {
+  if (!Array.isArray(b) || b.length !== 2)
+    throw Error('Two rounds required.');
+  b.forEach((r, ri) => {
+    if (r.categories?.length !== 5)
+      throw Error('Five categories per round required.');
+    r.categories.forEach(c => {
+      if (typeof c.name !== 'string' || !c.name.trim() || c.clues?.length !== 5)
+        throw Error('Each category needs a name and five clues.');
+      c.clues.forEach((q, i) => {
+        if (q.value !== (ri * 5 + i + 1) * 200 || typeof q.prompt !== 'string' || typeof q.answer !== 'string')
+          throw Error('Invalid clue or dollar value.');
+        if (q.arcade) {
+          gameUrl(q.arcade.url);
+          if (!Number.isInteger(q.arcade.seconds) || q.arcade.seconds < 10 || q.arcade.seconds > 180)
+            throw Error('Arcade duration: 10–180 seconds.');
+        }
+        if (q.media) {
+          gameUrl(q.media.url);
+          if (!['image', 'audio', 'video'].includes(q.media.type))
+            throw Error('Unknown media type.');
+        }
+      });
+    });
+  });
+  return b;
+}
+let bank = readBank(), db, auth, user, rr, offset = 0, connected = false, state = null;
+const now = () => Date.now() + offset;
+const teams = () => Object.entries(state?.teams || {});
+const entries = () => Object.entries(state?.entries?.[state?.challenge?.id] || {}).sort((a, b) => b[1].score - a[1].score);
+const teamName = id => state?.teams?.[id]?.name || id;
+
+function scores() {
+  return `<div class="scores">${teams().map(([id, t]) => `<div class="score">${esc(t.name)}<strong>${money(t.score)}</strong></div>`).join('')}</div>`;
+}
+
+function leaderboard() {
+  const challenge = state.challenge;
+  const players = entries();
+  if (challenge?.phase === "lobby" && isSpaceGame(challenge)) {
+    return teams().map(([id, team]) => {
+      const ready = players.some(([teamId]) => teamId === id);
+      return `<div class="rank"><span>${esc(team.name)}</span>
+    <strong>${ready ? "Ready" : "Waiting"}</strong></div>`;
+    }).join("");
+  }
+  return players.map(([id, player]) => `
+  <div class="rank">
+   <span>${esc(teamName(id))}</span>
+   <strong>${Number(player.score).toLocaleString()}</strong>
+  </div>
+ `).join("") || '<p class="muted">Waiting for teams to claim a slot.</p>';
+}
+
+function board() {
+  const r = state.round || 0, cats = state.board?.[r] || [];
+  let html = `<div class="board ${r === 1 ? 'green' : ''}">`;
+  for (let i = 0; i < 5; i++)
+    html += `<div class="tile category">${esc(cats[i])}</div>`;
+  for (let row = 0; row < 5; row++)
+    for (let col = 0; col < 5; col++) {
+      const k = `${r}-${col}-${row}`, used = !!state.used?.[k];
+      html += `<${mode === 'host' ? 'button' : 'div'} class="tile ${used ? 'used' : ''}" ${mode === 'host' ? `data-key="${k}" ${used ? 'disabled' : ''}` : ''}>${used ? '' : money((r * 5 + row + 1) * 200)}</${mode === 'host' ? 'button' : 'div'}>`;
+    }
+  return html + '</div>';
+}
+
+function renderClue(c) {
+  let media = '';
+  if (c.media) {
+    try {
+      const u = esc(gameUrl(c.media.url).href);
+      if (c.media.type === 'image')
+        media = `<img class="clue-media" src="${u}" alt="Clue image">`;
+      if (c.media.type === 'audio')
+        media = `<audio controls src="${u}"></audio>`;
+      if (c.media.type === 'video')
+        media = `<video controls src="${u}"></video>`;
+    }
+    catch {
+      media = '<p>Media unavailable.</p>';
+    }
+  }
+  return `<div class="clue">${esc(c.revealed ? c.answer : c.prompt)}</div>${media}`;
+}
+
+function challengeView() {
+  const c = state.challenge;
+  return `<h2>${esc(c.title)} • ${money(c.value)}</h2><p>Room: <strong>${esc(room)}</strong> · <a href="${esc(url('join'))}">Join challenge</a></p><div class="clock" id="clock">--:--</div><div id="rankings">${leaderboard()}</div>${c.phase === 'complete' ? `<h2>${c.winner ? esc(teamName(c.winner)) + ' wins!' : 'Challenge closed — no award'}</h2>` : ''}`;
+}
+
+function renderDisplay() {
+  if (!state) {
+    app.innerHTML = '<p>Waiting for room…</p>';
+    return;
+  }
+  let inner = state.screen === 'clue' && state.clue ? renderClue(state.clue) : state.screen === 'arcade' && state.challenge ? challengeView() : board();
+  app.innerHTML = `<h1>🎄 MoreSmiles Jeopardy</h1><p>Round ${(state.round || 0) + 1} · Room ${esc(room)}</p>${inner}${scores()}`;
+  tick();
+}
+
+function renderHost() {
+  if (!state)
+    return;
+  const c = state.challenge, q = state.clue;
+  app.innerHTML = `<h1>Host controller</h1><p>Room <strong>${esc(room)}</strong> · <a target="_blank" rel="noopener" href="${esc(url('display'))}">Open TV display</a> · <a target="_blank" rel="noopener" href="${esc(url('join'))}">Player link</a></p><div id="nav" class="row"></div>${scores()}<div id="controls" class="panel"></div><div id="extra"></div>`;
+  const nav = el('nav'), controls = el('controls'), extra = el('extra');
+  nav.append(button('Round 1', () => update(rr, { round: 0 }), state.screen !== 'board'), button('Round 2', () => update(rr, { round: 1 }), state.screen !== 'board'));
+  nav.append(button('Final Jeopardy', openFinal, state.screen !== 'board' ||
+    state.round !== 1 ||
+    !!state.used?.final));
+  if (state.screen === 'board') {
+    controls.innerHTML = board();
+    controls.querySelectorAll('[data-key]').forEach(b => b.onclick = async () => {
+      try {
+        await choose(b.dataset.key);
+      }
+      catch (e) {
+        alert(e.message);
+      }
+    });
+  }
+  if (state.screen === 'clue' && q) {
+    const [r, col, row] = q.key.split('-').map(Number), local = bank[r]?.categories[col]?.clues[row];
+    controls.innerHTML = `<h2>${money(q.value)} clue</h2><p>${esc(q.prompt)}</p><p>Private answer: <strong>${esc(local?.answer || 'Load the original question bank')}</strong></p><div class="row" id="clue-buttons"></div>`;
+    el('clue-buttons').append(button('Reveal on TV', () => update(ref(db, `rooms/${room}/clue`), { revealed: true, answer: local.answer }), !local || q.revealed), button('No correct answer / finish', () => finishClue(null, 0)));
+    for (const [id, t] of teams()) {
+      const d = document.createElement('div');
+      d.className = 'row';
+      d.append(document.createTextNode(t.name + ' '), button('+' + money(q.value), () => finishClue(id, q.value)), button('−' + money(q.value), () => adjust(id, -q.value)));
+      extra.append(d);
+    }
+  }
+  if (state.screen === 'arcade' && c) {
+    controls.innerHTML = challengeView();
+    const row = document.createElement('div');
+    row.className = 'row';
+    controls.append(row);
+    if (c.phase === 'lobby') {
+      row.append(button('Start (3 second countdown)', startChallenge, entries().length === 0), button('Cancel', () => closeChallenge(null, true)));
+    }
+    if (c.phase === 'running') {
+      const sorted = entries(), unique = sorted.length > 0 && (sorted.length === 1 || sorted[0][1].score > sorted[1][1].score);
+      row.append(button('Close & award top score', () => closeChallenge('AUTO'), now() < c.endAt || !unique));
+      if (!unique) {
+        const p = document.createElement('p');
+        p.textContent = 'Tie or no score: choose a winner manually after the timer, or close with no award.';
+        controls.append(p);
+      }
+      for (const [id] of sorted)
+        row.append(button('Award ' + teamName(id), () => closeChallenge(id), now() < c.endAt));
+      row.append(button('Close without award', () => closeChallenge(null), now() < c.endAt));
+    }
+    if (c.phase === 'complete')
+      row.append(button('Back to board', () => update(rr, { screen: 'board' })));
+    tick();
+  }
+  const details = document.createElement('details');
+  details.innerHTML = '<summary>Manual score correction</summary>';
+  for (const [id, t] of teams()) {
+    const d = document.createElement('div');
+    d.className = 'row';
+    d.append(document.createTextNode(t.name + ' '), button('+100', () => adjust(id, 100)), button('−100', () => adjust(id, -100)));
+    details.append(d);
+  }
+  extra.append(details);
+}
+
+async function choose(key) {
+  const [r, c, i] = key.split('-').map(Number), q = bank[r].categories[c].clues[i];
+  await runTransaction(rr, s => {
+    if (!s || s.screen !== 'board' || s.round !== r || s.used?.[key])
+      return;
+    if (q.arcade) {
+      s.challenge = {
+        id: crypto.randomUUID(),
+        key,
+        title: q.prompt,
+        value: q.value,
+        url: gameUrl(q.arcade.url).href,
+        seconds: q.arcade.seconds,
+        phase: 'lobby'
+      };
+      s.screen = 'arcade';
+    }
+    else {
+      s.clue = {
+        key,
+        value: q.value,
+        prompt: q.prompt,
+        revealed: false,
+        ...(q.media ? { media: q.media } : {})
+      };
+      s.screen = 'clue';
+    }
+    return s;
+  });
+}
+
+async function openFinal() {
+  const challengeId = crypto.randomUUID();
+  await runTransaction(rr, s => {
+    if (!s ||
+      s.screen !== 'board' ||
+      s.round !== 1 ||
+      s.used?.final) {
+      return;
+    }
+    s.challenge = {
+      id: challengeId,
+      key: 'final',
+      title: 'FINAL JEOPARDY',
+      value: 5000,
+      url: gameUrl('final-countdown.html').href,
+      seconds: 60,
+      phase: 'lobby'
+    };
+    s.screen = 'arcade';
+    return s;
+  });
+}
+
+async function adjust(id, n) {
+  await runTransaction(ref(db, `rooms/${room}/teams/${id}/score`), s => (s || 0) + n);
+}
+
+async function finishClue(id, n) {
+  const key = state.clue.key;
+  await runTransaction(rr, s => {
+    if (s?.screen !== 'clue' || s.clue?.key !== key || s.used?.[key])
+      return;
+    if (id)
+      s.teams[id].score += n;
+    s.used = { ...s.used, [key]: true };
+    s.screen = 'board';
+    return s;
+  });
+}
+
+function canStart(roomState) {
+  const challenge = roomState?.challenge;
+  if (challenge?.phase !== "lobby")
+    return false;
+  const players = roomState.entries?.[challenge.id] || {};
+  if (isSpaceGame(challenge)) {
+    return Object.keys(roomState.teams).every(id => players[id]);
+  }
+  return Object.keys(players).length > 0;
+}
+
+async function startChallenge() {
+  const id = state.challenge.id;
+  const allowMissing = !canStart(state);
+  if (allowMissing && !confirm("Some teams are still waiting. Start with only the ready teams?"))
+    return;
+  await runTransaction(rr, current => {
+    if (current?.challenge?.id !== id || current.challenge.phase !== "lobby")
+      return;
+    if (!allowMissing && !canStart(current))
+      return;
+    const startAt = Math.round(now() + 3000);
+    current.challenge = {
+      ...current.challenge,
+      phase: "running",
+      startAt,
+      endAt: startAt + current.challenge.seconds * 1000
+    };
+    return current;
+  });
+}
+
+async function closeChallenge(winner, cancel = false) {
+  const id = state.challenge.id;
+  await runTransaction(rr, s => {
+    const c = s?.challenge;
+    if (!c || c.id !== id || c.phase === 'complete')
+      return;
+    if (cancel) {
+      if (c.phase !== 'lobby')
+        return;
+      s.screen = 'board';
+      s.challenge = null;
+      return s;
+    }
+    if (c.phase !== 'running' || now() < c.endAt)
+      return;
+    let selected = winner;
+    if (selected === 'AUTO') {
+      const ranked = Object.entries(s.entries?.[id] || {}).sort((a, b) => b[1].score - a[1].score);
+      if (!ranked.length || (ranked.length > 1 && ranked[0][1].score === ranked[1][1].score))
+        return;
+      selected = ranked[0][0];
+    }
+    if (selected && !s.entries?.[id]?.[selected])
+      return;
+    if (selected)
+      s.teams[selected].score += c.value;
+    s.used = { ...s.used, [c.key]: true };
+    s.challenge = {
+      ...c,
+      phase: 'complete',
+      winner: selected || ''
+    };
+    return s;
+  });
+}
+let frame = null;
+let frameOrigin = "";
+let currentChallenge = "";
+let selectedTeam = "";
+let pendingTeam = "";
+let ready = false;
+let lastActive = null;
+let best = 0;
+let sent = 0;
+let writing = false;
+let scoreError = "";
+let loadTimeout;
+
+function initJoin() {
+  app.innerHTML = `
+  <h1>Arcade challenge</h1>
+  <div id="join-info" class="panel"></div>
+  <div id="slots" class="row"></div>
+  <p id="my-status" role="status"></p>
+  <div id="game-frame"></div>
+  <div id="join-ranks"></div>
+ `;
+}
+
+function isSpaceGame(challenge) {
+  return gameUrl(challenge.url).pathname === "/spacegame.html";
+}
+
+function clearGame() {
+  clearTimeout(loadTimeout);
+  frame = null;
+  pendingTeam = "";
+  selectedTeam = "";
+  best = sent = 0;
+  ready = false;
+  lastActive = null;
+  scoreError = "";
+  el("game-frame").replaceChildren();
+  document.body.classList.remove("space-round");
+}
+
+function renderJoin() {
+  if (!state)
+    return;
+  if (!el("join-info"))
+    initJoin();
+  const challenge = state.screen === "arcade" ? state.challenge : null;
+  if ((challenge?.id || "") !== currentChallenge) {
+    clearGame();
+    currentChallenge = challenge?.id || "";
+  }
+  const slots = el("slots");
+  const statusLine = el("my-status");
+  slots.replaceChildren();
+  if (!challenge) {
+    el("join-info").textContent = "Waiting for the host to select an arcade challenge.";
+    el("join-ranks").replaceChildren();
+    statusLine.textContent = "";
+    return;
+  }
+  el("join-info").innerHTML = `
+  <h2>${esc(challenge.title)}</h2>
+  <div class="clock" id="clock">--:--</div>
+ `;
+  const claimed = entries().find(([, player]) => player.uid === user.uid);
+  const lobby = challenge.phase === "lobby";
+  if (claimed && !selectedTeam) {
+    selectedTeam = claimed[0];
+    best = sent = claimed[1].score;
+    pendingTeam = "";
+    if (!frame && challenge.phase !== "complete")
+      loadFrame(challenge);
+  }
+  if (pendingTeam && !lobby && !claimed)
+    clearGame();
+  if (selectedTeam || pendingTeam) {
+    const label = ready ? (lobby ? "Ready" : "Best") : "Loading game…";
+    statusLine.textContent = [
+      teamName(selectedTeam || pendingTeam),
+      label,
+      "Score " + best,
+      scoreError
+    ].filter(Boolean).join(" · ");
+    if (scoreError && !ready && challenge.phase !== "complete") {
+      slots.append(button("Retry loading", () => {
+        const team = pendingTeam;
+        clearGame();
+        if (team) {
+          pendingTeam = team;
+          loadFrame(challenge);
+        }
+        renderJoin();
+      }));
+    }
+  }
+  else if (lobby) {
+    statusLine.textContent = scoreError || "Choose one team slot.";
+    for (const [id, team] of teams()) {
+      const taken = !!state.entries?.[challenge.id]?.[id];
+      slots.append(button(team.name, () => {
+        if (!isSpaceGame(challenge))
+          return claim(id, challenge.id);
+        // Only enter the host's list when Unity has actually loaded.
+        pendingTeam = id;
+        scoreError = "";
+        loadFrame(challenge);
+        renderJoin();
+      }, taken));
+    }
+  }
+  else {
+    statusLine.textContent = "Joining is closed for this round.";
+  }
+  el("join-ranks").innerHTML = leaderboard();
+  tick();
+}
+
+async function claim(id, challengeId) {
+  const slot = ref(db, `rooms/${room}/entries/${challengeId}/${id}`);
+  const result = await runTransaction(slot, old => {
+    if (old === null)
+      return { uid: user.uid, score: 0 };
+  }, { applyLocally: false });
+  if (!result.committed)
+    throw Error("Team slot is already taken.");
+}
+
+function loadFrame(challenge) {
+  const url = gameUrl(challenge.url);
+  url.searchParams.set("partyOrigin", location.origin);
+  const space = isSpaceGame(challenge);
+  if (space)
+    url.searchParams.set("v", "party2");
+  document.body.classList.toggle("space-round", space);
+  frameOrigin = url.origin;
+  frame = document.createElement("iframe");
+  frame.title = "Arcade game";
+  frame.src = url.href;
+  frame.addEventListener("load", () => sendState(true));
+  el("game-frame").replaceChildren(frame);
+  loadTimeout = setTimeout(() => {
+    if (ready || currentChallenge !== challenge.id)
+      return;
+    scoreError = "Still waiting for the game to connect.";
+    renderJoin();
+  }, 60000);
+}
+
+function active() {
+  const challenge = state?.challenge;
+  return !!(connected && state?.screen === "arcade" && challenge?.id === currentChallenge
+    && challenge.phase === "running" && now() >= challenge.startAt && now() < challenge.endAt);
+}
+
+function sendState(force = false) {
+  if (!frame)
+    return;
+  const playing = !!selectedTeam && active();
+  if (force || playing !== lastActive) {
+    lastActive = playing;
+    frame.contentWindow?.postMessage({ type: "party-state", active: playing }, frameOrigin);
+  }
+}
+window.addEventListener("message", async (event) => {
+  if (!frame || event.source !== frame.contentWindow || event.origin !== frameOrigin)
+    return;
+  const message = event.data;
+  if (message?.type === "party-error") {
+    scoreError = "Space Game failed to load.";
+    renderJoin();
+    return;
+  }
+  if (message?.type === "party-ready") {
+    clearTimeout(loadTimeout);
+    if (!ready && pendingTeam) {
+      const id = currentChallenge;
+      ready = true;
+      try {
+        await claim(pendingTeam, id);
+      }
+      catch (error) {
+        if (currentChallenge !== id)
+          return;
+        clearGame();
+        scoreError = error.message;
+        renderJoin();
+        return;
+      }
+      if (currentChallenge !== id)
+        return;
+    }
+    ready = true;
+    scoreError = "";
+    sendState(true);
+    renderJoin();
+    return;
+  }
+  if (message?.type !== "party-score" || !active() || !selectedTeam)
+    return;
+  const score = message.score;
+  if (!Number.isInteger(score) || score <= best || score > 1000000)
+    return;
+  best = score;
+  el("my-status").textContent = teamName(selectedTeam) + " · Best " + best;
+  // Submit Space Game hits immediately, especially during the last timer tick.
+  if (isSpaceGame(state.challenge) || state.challenge.endAt - now() < 500)
+    flush();
+});
+
+async function flush() {
+  if (writing || !active() || !selectedTeam || best <= sent)
+    return;
+  writing = true;
+  const value = best;
+  const id = currentChallenge;
+  const team = selectedTeam;
+  try {
+    await update(ref(db, `rooms/${room}/entries/${id}/${team}`), { score: value });
+    if (id === currentChallenge) {
+      sent = value;
+      scoreError = "";
+    }
+  }
+  catch (error) {
+    if (id === currentChallenge) {
+      scoreError = "Score sync failed";
+      renderJoin();
+    }
+    console.error(error);
+  }
+  finally {
+    writing = false;
+    if (id === currentChallenge && best > value && isSpaceGame(state.challenge))
+      flush();
+  }
+}
+let hostExpired = false;
+
+function tick() {
+  const c = state?.challenge, clock = el('clock');
+  if (clock && c) {
+    const t = c.phase === 'lobby' ? 'READY' : c.phase === 'complete' ? 'FINAL' : now() < c.startAt ? 'Starts in ' + Math.ceil((c.startAt - now()) / 1000) : (() => {
+      const s = Math.max(0, Math.ceil((c.endAt - now()) / 1000));
+      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    })();
+    clock.textContent = t;
+  }
+  if (mode === 'join')
+    sendState();
+  if (mode === 'host' && state?.screen === 'arcade' && c?.phase === 'running') {
+    const expired = now() >= c.endAt;
+    if (expired && !hostExpired) {
+      hostExpired = true;
+      renderHost();
+    }
+    else if (!expired)
+      hostExpired = false;
+  }
+  else
+    hostExpired = false;
+}
+
+function watchRoom() {
+  rr = ref(db, `rooms/${room}`);
+  onValue(rr, s => {
+    state = s.val();
+    if (!state) {
+      app.innerHTML = '<p>Room not found.</p>';
+      return;
+    }
+    if (mode === 'host')
+      renderHost();
+    if (mode === 'display')
+      renderDisplay();
+    if (mode === 'join')
+      renderJoin();
+  }, e => {
+    app.textContent = 'Cannot read room. Check code and Firebase rules. ' + e.message;
+  });
+}
+
+function hostSetup() {
+  app.innerHTML = '<h1>Host sign-in</h1><div id="login" class="panel"></div><div id="setup"></div>';
+  if (user && !user.isAnonymous) {
+    el('login').textContent = 'Signed in as ' + user.email + ' ';
+    el('login').append(button('Sign out', () => signOut(auth).then(() => location.reload())));
+    if (validRoom) {
+      watchRoom();
+      return;
+    }
+    el('setup').innerHTML = '<h2>Create a room</h2><label>Team names (comma separated)<input id="names" value="Team Santa, Team Grinch, Team Snowman"></label><div id="create"></div><h2>Question editor</h2><p>Edit JSON or copy it to save a backup. Only the host browser stores the answers.</p><textarea id="bank"></textarea><div id="bank-actions" class="row"></div>';
+    el('bank').value = JSON.stringify(bank, null, 2);
+    el('bank-actions').append(button('Save bank', () => {
+      bank = validateBank(JSON.parse(el('bank').value));
+      localStorage.setItem('party-bank', JSON.stringify(bank));
+      alert('Saved.');
+    }), button('Reset sample bank', () => {
+      if (confirm('Replace editor contents?'))
+        el('bank').value = JSON.stringify(starterBank, null, 2);
+    }));
+    el('create').append(button('Create room', async () => {
+      bank = validateBank(JSON.parse(el('bank').value));
+      localStorage.setItem('party-bank', JSON.stringify(bank));
+      const names = el('names').value.split(',').map(x => x.trim()).filter(Boolean);
+      if (names.length < 2 || names.length > 8 || names.some(x => x.length > 40) || new Set(names).size !== names.length)
+        throw Error('Use 2–8 unique team names, max 40 characters each.');
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), n => chars[n % chars.length]).join('');
+      const teams = Object.fromEntries(names.map((name, i) => ['t' + i, { name, score: 0 }]));
+      await set(ref(db, `rooms/${code}`), {
+        teams,
+        round: 0,
+        screen: 'board',
+        board: bank.map(r => r.categories.map(c => c.name))
+      });
+      location.href = url('host', code);
+    }));
+  }
+  else {
+    el('login').innerHTML = '<label>Email <input id="email" type="email" autocomplete="username"></label><label>Password <input id="pw" type="password" autocomplete="current-password"></label>';
+    el('login').append(button('Sign in', async () => {
+      await signInWithEmailAndPassword(auth, el('email').value, el('pw').value);
+      location.reload();
+    }));
+  }
+}
+if (mode === 'home') {
+  status.textContent = 'Party menu';
+  app.innerHTML = `<h1>🎄 MoreSmiles Party</h1><div class="panel"><a href="${esc(url('host', ''))}">Host a game / question editor</a><label>Room code <input id="code" maxlength="8" autocomplete="off"></label><div id="menu" class="row"></div></div>`;
+  for (const [m, t] of [['join', 'Join as player'], ['display', 'Open TV display'], ['host', 'Resume hosting']])
+    el('menu').append(button(t, () => {
+      const code = el('code').value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{8}$/.test(code))
+        throw Error('Enter an 8-character room code.');
+      location.href = url(m, code);
+    }));
+}
+else if (firebaseConfig.apiKey === 'PASTE_API_KEY') {
+  status.textContent = 'Setup required';
+  app.textContent = 'Add your Firebase config in js/firebase-config.js first.';
+}
+else {
+  try {
+    const fb = initializeApp(firebaseConfig);
+    db = getDatabase(fb);
+    auth = getAuth(fb);
+    onValue(ref(db, '.info/serverTimeOffset'), s => offset = s.val() || 0);
+    onValue(ref(db, '.info/connected'), s => {
+      connected = !!s.val();
+      status.textContent = connected ? 'Connected' : 'Reconnecting…';
+    });
+    let booted = false;
+    onAuthStateChanged(auth, async (u) => {
+      if (booted)
+        return;
+      if (!u && mode !== 'host') {
+        try {
+          await signInAnonymously(auth);
+        }
+        catch (e) {
+          app.textContent = e.message;
+        }
+        return;
+      }
+      booted = true;
+      user = u;
+      if (mode === 'host')
+        hostSetup();
+      else if (validRoom && ['join', 'display'].includes(mode))
+        watchRoom();
+      else
+        app.innerHTML = '<p>Invalid room. Return to the menu.</p>';
+    });
+    setInterval(tick, 150);
+    if (mode === 'join')
+      setInterval(flush, 250);
+  }
+  catch (e) {
+    app.textContent = e.message;
+  }
+}
