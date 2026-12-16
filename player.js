@@ -73,7 +73,11 @@ async function startGame() {
       progress.value = amount;
     });
 
-    // The Unity WebGL plug-in signals readiness after MobileScene initializes.
+    // Enter the mobile scene through the title screen before the host countdown.
+    if (partyGame && player.dataset.product === "Pebble Platformer" && !window.pebbleSession) {
+      unity.SendMessage("Canvas", "StartGameMobile");
+    }
+
     if (!partyGame && typeof window.partyUnityReady === "function") {
       window.partyUnityReady(unity);
     }
