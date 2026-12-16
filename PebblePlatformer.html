@@ -11,6 +11,41 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <style>
+    .party-space {
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .party-space header,
+    .party-space footer,
+    .party-space .skip,
+    .party-space .back-link,
+    .party-space .page-heading,
+    .party-space .game-details,
+    .party-space .player-toolbar {
+      display: none;
+    }
+
+    .party-space .play-page,
+    .party-space .player-layout,
+    .party-space .player,
+    .party-space .player-screen {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .party-space canvas {
+      touch-action: none;
+    }
+  </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -43,7 +78,10 @@
     <aside class="game-details">
       <h2>About the game</h2>
       <p>Leap across platforms and watch for the crumbling ones.</p>
-      <h2>Controls</h2><ul class="controls"><li>WASD / Arrow keys to move</li><li>Shift to run</li><li>Space to jump</li><li>Ctrl to crouch</li><li>Touch controls supported</li></ul>
+      <h2>Controls</h2><ul class="controls">
+        <li>On mobile, hold the left or right arrow to steer. Pebble bounces automatically.</li>
+        <li>On desktop, use A and D or the arrow keys to move and Space to jump.</li>
+      </ul>
       
       <a class="button secondary" href="Reviews.html?game=Pebble%20Platformer">Review this game</a>
     </aside>
@@ -52,6 +90,6 @@
 <footer class="site-footer">
   <div class="wrap footer-inner"><span>More Smiles Games &middot; &copy; 2026 MilesOfSmiles</span><a href="index.html#games">Browse games</a></div>
 </footer>
-<script src="player.js" defer></script>
+<script src="player.js?v=pebble1" defer></script>
 </body>
 </html>

@@ -7,12 +7,14 @@ const status = player.querySelector(".player-status");
 const progress = player.querySelector("progress");
 const warning = player.querySelector(".player-warning");
 const build = "Build/" + encodeURIComponent(player.dataset.build);
-const partySpace = player.dataset.product === "SpaceGame"
+const partyGame = ["SpaceGame", "Pebble Platformer"].includes(player.dataset.product)
   && window.parent !== window
   && new URLSearchParams(location.search).get("partyOrigin") === location.origin;
 
 // Keep the three Unity assets on the same build when a phone cached an older game.
-const revision = partySpace ? "?build=party-8e3deae6" : "";
+const revision = player.dataset.product === "Pebble Platformer"
+  ? "?build=pebble1"
+  : partyGame ? "?build=party-8e3deae6" : "";
 const suffix = (player.dataset.suffix || "") + revision;
 
 if (player.dataset.splash) {
@@ -71,8 +73,8 @@ async function startGame() {
       progress.value = amount;
     });
 
-    // Space Game's WebGL plug-in signals readiness after MobileScene initializes.
-    if (!partySpace && typeof window.partyUnityReady === "function") {
+    // The Unity WebGL plug-in signals readiness after MobileScene initializes.
+    if (!partyGame && typeof window.partyUnityReady === "function") {
       window.partyUnityReady(unity);
     }
 
@@ -88,14 +90,14 @@ async function startGame() {
     canvas.hidden = true;
     progress.hidden = true;
     startButton.disabled = false;
-    if (partySpace) {
+    if (partyGame) {
       window.parent.postMessage({ type: "party-error" }, location.origin);
     }
   }
 }
 
 startButton.addEventListener("click", startGame);
-if (partySpace) {
+if (partyGame) {
   document.body.classList.add("party-space");
   startButton.hidden = true;
   startGame();
