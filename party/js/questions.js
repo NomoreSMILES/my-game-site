@@ -139,8 +139,12 @@ export const starterBank = [
           },
           {
             "value": 400,
-            "prompt": "Replace this clue: MoreSmiles Arcade 2",
-            "answer": "Replace this answer"
+            "prompt": "Pebble Platformer — Climb as high as you can! Try again after a fall. Your best height counts.",
+            "answer": "Highest climb wins",
+            "arcade": {
+              "url": "/PebblePlatformer.html",
+              "seconds": 30
+            }
           },
           {
             "value": 600,

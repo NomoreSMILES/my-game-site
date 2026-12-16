@@ -2,7 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
-import { starterBank } from "./questions.js?v=space2";
+import { starterBank } from "./questions.js?v=pebble1";
 const app = document.querySelector('#app'), status = document.querySelector('#status');
 const params = new URLSearchParams(location.search), mode = params.get('mode') || 'home';
 const room = (params.get('room') || '').toUpperCase();
@@ -66,6 +66,14 @@ function readBank() {
       && sample.arcade.seconds === 30 && !sample.media) {
       category.clues[0] = structuredClone(starterBank[0].categories[4].clues[0]);
     }
+    const pebble = category.clues[1];
+    if (category.name === "MoreSmiles Arcade"
+      && pebble.value === 400
+      && pebble.prompt === "Replace this clue: MoreSmiles Arcade 2"
+      && pebble.answer === "Replace this answer"
+      && !pebble.arcade && !pebble.media) {
+      category.clues[1] = structuredClone(starterBank[0].categories[4].clues[1]);
+    }
     return saved;
   }
   catch {
@@ -113,7 +121,7 @@ function scores() {
 function leaderboard() {
   const challenge = state.challenge;
   const players = entries();
-  if (challenge?.phase === "lobby" && isSpaceGame(challenge)) {
+  if (challenge?.phase === "lobby" && isUnityGame(challenge)) {
     return teams().map(([id, team]) => {
       const ready = players.some(([teamId]) => teamId === id);
       return `<div class="rank"><span>${esc(team.name)}</span>
@@ -123,7 +131,7 @@ function leaderboard() {
   return players.map(([id, player]) => `
   <div class="rank">
    <span>${esc(teamName(id))}</span>
-   <strong>${Number(player.score).toLocaleString()}</strong>
+   <strong>${arcadeScore(challenge, player.score)}</strong>
   </div>
  `).join("") || '<p class="muted">Waiting for teams to claim a slot.</p>';
 }
@@ -318,7 +326,7 @@ function canStart(roomState) {
   if (challenge?.phase !== "lobby")
     return false;
   const players = roomState.entries?.[challenge.id] || {};
-  if (isSpaceGame(challenge)) {
+  if (isUnityGame(challenge)) {
     return Object.keys(roomState.teams).every(id => players[id]);
   }
   return Object.keys(players).length > 0;
@@ -404,8 +412,14 @@ function initJoin() {
  `;
 }
 
-function isSpaceGame(challenge) {
-  return gameUrl(challenge.url).pathname === "/spacegame.html";
+function isUnityGame(challenge) {
+  return ["/spacegame.html", "/PebblePlatformer.html"].includes(gameUrl(challenge.url).pathname);
+}
+
+function arcadeScore(challenge, score) {
+  if (gameUrl(challenge.url).pathname === "/PebblePlatformer.html")
+    return (score / 10).toFixed(1) + " m";
+  return Number(score).toLocaleString();
 }
 
 function clearGame() {
@@ -456,11 +470,11 @@ function renderJoin() {
   if (pendingTeam && !lobby && !claimed)
     clearGame();
   if (selectedTeam || pendingTeam) {
-    const label = ready ? (lobby ? "Ready" : "Best") : "Loading game…";
+    const label = ready ? (lobby ? "Ready · Waiting for host" : "Best") : "Loading game…";
     statusLine.textContent = [
       teamName(selectedTeam || pendingTeam),
       label,
-      "Score " + best,
+      arcadeScore(challenge, best),
       scoreError
     ].filter(Boolean).join(" · ");
     if (scoreError && !ready && challenge.phase !== "complete") {
@@ -480,7 +494,7 @@ function renderJoin() {
     for (const [id, team] of teams()) {
       const taken = !!state.entries?.[challenge.id]?.[id];
       slots.append(button(team.name, () => {
-        if (!isSpaceGame(challenge))
+        if (!isUnityGame(challenge))
           return claim(id, challenge.id);
         // Only enter the host's list when Unity has actually loaded.
         pendingTeam = id;
@@ -510,10 +524,10 @@ async function claim(id, challengeId) {
 function loadFrame(challenge) {
   const url = gameUrl(challenge.url);
   url.searchParams.set("partyOrigin", location.origin);
-  const space = isSpaceGame(challenge);
-  if (space)
-    url.searchParams.set("v", "party2");
-  document.body.classList.toggle("space-round", space);
+  const unityGame = isUnityGame(challenge);
+  if (unityGame)
+    url.searchParams.set("v", "pebble1");
+  document.body.classList.toggle("space-round", unityGame);
   frameOrigin = url.origin;
   frame = document.createElement("iframe");
   frame.title = "Arcade game";
@@ -548,7 +562,7 @@ window.addEventListener("message", async (event) => {
     return;
   const message = event.data;
   if (message?.type === "party-error") {
-    scoreError = "Space Game failed to load.";
+    scoreError = "The arcade game failed to load.";
     renderJoin();
     return;
   }
@@ -583,9 +597,9 @@ window.addEventListener("message", async (event) => {
   if (!Number.isInteger(score) || score <= best || score > 1000000)
     return;
   best = score;
-  el("my-status").textContent = teamName(selectedTeam) + " · Best " + best;
-  // Submit Space Game hits immediately, especially during the last timer tick.
-  if (isSpaceGame(state.challenge) || state.challenge.endAt - now() < 500)
+  el("my-status").textContent = teamName(selectedTeam) + " · Best " + arcadeScore(state.challenge, best);
+  // Submit Unity scores immediately, especially during the last timer tick.
+  if (isUnityGame(state.challenge) || state.challenge.endAt - now() < 500)
     flush();
 });
 
@@ -612,7 +626,7 @@ async function flush() {
   }
   finally {
     writing = false;
-    if (id === currentChallenge && best > value && isSpaceGame(state.challenge))
+    if (id === currentChallenge && best > value && isUnityGame(state.challenge))
       flush();
   }
 }
