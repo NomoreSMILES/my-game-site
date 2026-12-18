@@ -1,8 +1,9 @@
+import {createFinal,advance} from '../finale.js?v=5';
 import {mountScene} from '../closet.js?v=4';
 import {tiers,badge} from '../relics.js?v=4';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import { getDatabase, ref, onValue, get, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 import { starterBank } from "./questions.js?v=arcade4";
 import { FRIENDILLION_QUESTIONS, getFriendillionRound } from "../friendillion-questions.js?v=4";
@@ -311,7 +312,7 @@ function renderDisplay() {
     return;
   }
   let inner = state.screen === 'clue' && state.clue ? renderClue(state.clue) : state.screen === 'arcade' && state.challenge ? challengeView() : board();
-  app.innerHTML = `<h1>🎄 MoreSmiles Jeopardy</h1><p>Round ${(state.round || 0) + 1} · Room ${esc(room)}</p>${inner}${scores()}`;
+  app.innerHTML = `<h1>More Smiles Jeopardy</h1><p>Round ${(state.round || 0) + 1} · Room ${esc(room)}</p>${inner}${scores()}`;
   tick();
 }
 
@@ -431,7 +432,7 @@ async function openFinal() {
     }
     s.challenge = {
       id: challengeId,
-      key: 'final',
+      key: 'final', hostJudged:true, index:0,
       title: 'FINAL JEOPARDY · FRIENDILLION',
       value: 5000,
       url: gameUrl('friendillion.html').href,
@@ -961,6 +962,7 @@ if (!result.committed) {
 let hostExpired = false;
 
 function tick() {
+  if (liveFinal) {liveFinal.tick();return;}
   const c = state?.challenge, clock = el('clock');
   if (clock && c) {
     const t = c.phase === 'lobby' ? 'READY' : c.phase === 'complete' ? 'FINAL' : now() < c.startAt ? 'Starts in ' + Math.ceil((c.startAt - now()) / 1000) : (() => {
@@ -1000,10 +1002,47 @@ function tick() {
     hostExpired = false;
 }
 
+let liveFinal=null;
+function makeFinal(){
+  return createFinal({
+    app, mode, user, room, now, esc, button, online:()=>connected,
+    change:async(expected,action,data)=>{
+      const result=await runTransaction(rr,s=>advance(s,expected,action,now(),data),{applyLocally:false});
+      if(!result.committed && action!=='close')throw Error('The round changed. Check the latest host screen.');
+    },
+    watch:(path,receive,fail)=>{
+      const location=ref(db,'finalAnswers/'+room+'/'+path);
+      if(mode==='host'&&state.challenge.phase==='review'){
+        let cancelled=false;
+        get(location).then(s=>{if(!cancelled)receive(s.val())}).catch(e=>{if(!cancelled)fail(e)});
+        return ()=>{cancelled=true};
+      }
+      return onValue(location,s=>receive(s.val()),fail);
+    },
+    submit:async(c,id,value)=>{
+      if(value===null){
+        const slot=ref(db,'rooms/'+room+'/challenge/seats/'+id);
+        const result=await runTransaction(slot,old=>old===null?user.uid:undefined,{applyLocally:false});
+        if(!result.committed)throw Error('That team already has a phone.');
+      }else{
+        await set(ref(db,'finalAnswers/'+room+'/'+c.id+'/q'+c.index+'/'+id),value);
+      }
+    }
+  });
+}
 function watchRoom() {
   rr = ref(db, `rooms/${room}`);
   onValue(rr, s => {
     state = s.val();
+    if(state?.screen==='arcade'&&state.challenge?.key==='final'&&state.challenge.hostJudged){
+      if(!liveFinal){
+        if(mode==='join' && frame)clearGame();
+        liveFinal=makeFinal();
+      }
+      liveFinal.render(state);
+      return;
+    }
+    if(liveFinal){liveFinal.reset();liveFinal=null;app.innerHTML='';currentChallenge='';}
     if (!state) {
       app.innerHTML = '<p>Room not found.</p>';
       return;
@@ -1064,9 +1103,23 @@ function hostSetup() {
     }));
   }
 }
+document.body.dataset.page = mode;
 if (mode === 'home') {
   status.textContent = 'Party menu';
-  app.innerHTML = `<h1>🎄 MoreSmiles Party</h1><div class="panel"><a href="${esc(url('host', ''))}">Host a game / question editor</a><label>Room code <input id="code" maxlength="8" autocomplete="off"></label><div id="menu" class="row"></div></div>`;
+  app.innerHTML = `<section class="hero">
+    <div>
+      <p class="eyebrow">More Smiles Party</p>
+      <h1>Join the <br><em>party.</em></h1>
+      <label for="code">Room code</label>
+      <input id="code" maxlength="8" placeholder="8 characters" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div id="menu" class="row"></div>
+    </div>
+    <div class="feature">
+      <img src="closet.png" width="1672" alt="Friendillion — The Closet">
+      <a class="button" href="${esc(url('host',''))}">Host a game / Edit questions</a>
+    </div>
+  </section>`;
+  el('code').addEventListener('keydown',e=>{if(e.key==='Enter')el('menu').firstElementChild.click()});
   for (const [m, t] of [['join', 'Join as player'], ['display', 'Open TV display'], ['host', 'Resume hosting']])
     el('menu').append(button(t, () => {
       const code = el('code').value.trim().toUpperCase();
