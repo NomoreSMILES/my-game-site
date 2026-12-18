@@ -2,7 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
-import { starterBank } from "./questions.js?v=arcade3";
+import { starterBank } from "./questions.js?v=arcade4";
 const app = document.querySelector('#app'), status = document.querySelector('#status');
 const params = new URLSearchParams(location.search), mode = params.get('mode') || 'home';
 const room = (params.get('room') || '').toUpperCase();
@@ -105,10 +105,23 @@ function validateBank(b) {
         if (q.value !== (ri * 5 + i + 1) * 200 || typeof q.prompt !== 'string' || typeof q.answer !== 'string')
           throw Error('Invalid clue or dollar value.');
         if (q.arcade) {
-          gameUrl(q.arcade.url);
-          if (!Number.isInteger(q.arcade.seconds) || q.arcade.seconds < 10 || q.arcade.seconds > 180)
-            throw Error('Arcade duration: 10–180 seconds.');
-        }
+
+    gameUrl(q.arcade.url);
+
+    if (!Number.isInteger(q.arcade.seconds) ||
+        q.arcade.seconds < 10 ||
+        q.arcade.seconds > 180)
+        throw Error('Arcade duration: 10–180 seconds.');
+
+    const limit = q.arcade.maxPlayersPerTeam ?? 0;
+
+    if (!Number.isInteger(limit) ||
+        limit < 0 ||
+        limit > 20)
+        throw Error('Player limit must be 0–20.');
+
+    q.arcade.maxPlayersPerTeam = limit;
+}
         if (q.media) {
           gameUrl(q.media.url);
           if (!['image', 'audio', 'video'].includes(q.media.type))
@@ -122,7 +135,55 @@ function validateBank(b) {
 let bank = readBank(), db, auth, user, rr, offset = 0, connected = false, state = null;
 const now = () => Date.now() + offset;
 const teams = () => Object.entries(state?.teams || {});
-const entries = () => Object.entries(state?.entries?.[state?.challenge?.id] || {}).sort((a, b) => b[1].score - a[1].score);
+function individualEntries(roomState = state) {
+    const challengeId = roomState?.challenge?.id;
+
+    const data =
+        roomState?.entries?.[challengeId] || {};
+
+    return Object.entries(data).flatMap(
+        ([teamId, players]) =>
+            Object.entries(players).map(
+                ([uid, player]) => ({
+                    ...player,
+                    uid,
+                    teamId
+                })
+            )
+    );
+}
+
+function rankedTeams(roomState = state) {
+    const results = {};
+
+    for (const player of individualEntries(roomState)) {
+
+        if (!roomState?.teams?.[player.teamId])
+            continue;
+
+        if (!results[player.teamId]) {
+            results[player.teamId] = {
+                score: 0,
+                playerCount: 0
+            };
+        }
+
+        const team = results[player.teamId];
+
+        team.score = Math.max(
+            team.score,
+            player.score || 0
+        );
+
+        team.playerCount++;
+    }
+
+    return Object.entries(results).sort(
+        (a, b) => b[1].score - a[1].score
+    );
+}
+
+const entries = () => rankedTeams(state);
 const teamName = id => state?.teams?.[id]?.name || id;
 
 function scores() {
@@ -130,21 +191,52 @@ function scores() {
 }
 
 function leaderboard() {
-  const challenge = state.challenge;
-  const players = entries();
-  if (challenge?.phase === "lobby" && isUnityGame(challenge)) {
-    return teams().map(([id, team]) => {
-      const ready = players.some(([teamId]) => teamId === id);
-      return `<div class="rank"><span>${esc(team.name)}</span>
-    <strong>${ready ? "Ready" : "Waiting"}</strong></div>`;
-    }).join("");
-  }
-  return players.map(([id, player]) => `
-  <div class="rank">
-   <span>${esc(teamName(id))}</span>
-   <strong>${arcadeScore(challenge, player.score)}</strong>
-  </div>
- `).join("") || '<p class="muted">Waiting for teams to claim a slot.</p>';
+
+    const challenge = state.challenge;
+    const players = entries();
+
+    if (challenge?.phase === "lobby" &&
+        isUnityGame(challenge)) {
+
+        return teams().map(([id, team]) => {
+
+            const count =
+                players.find(([teamId]) =>
+                    teamId === id
+                )?.[1]?.playerCount || 0;
+
+            return `
+                <div class="rank">
+                    <span>${esc(team.name)}</span>
+                    <strong>
+                        ${count > 0
+                            ? `${count} ready`
+                            : "Waiting..."}
+                    </strong>
+                </div>
+            `;
+
+        }).join("");
+    }
+
+    return players.map(([id, team]) => `
+        <div class="rank">
+            <span>
+                ${esc(teamName(id))}
+                <small>
+                    · ${team.playerCount}
+                    ${team.playerCount === 1
+                        ? "player"
+                        : "players"}
+                </small>
+            </span>
+
+            <strong>
+                ${arcadeScore(challenge, team.score)}
+            </strong>
+        </div>
+    `).join("") ||
+    '<p class="muted">Waiting for players...</p>';
 }
 
 function board() {
@@ -274,7 +366,9 @@ async function choose(key) {
         value: q.value,
         url: gameUrl(q.arcade.url).href,
         seconds: q.arcade.seconds,
-        phase: 'lobby'
+        phase: 'lobby',
+        maxPlayersPerTeam:
+    q.arcade.maxPlayersPerTeam ?? 0,
       };
       s.screen = 'arcade';
     }
@@ -332,15 +426,34 @@ async function finishClue(id, n) {
   });
 }
 
+function maxPlayersPerTeam(challenge) {
+
+    if (challenge?.key === "final")
+        return 1;
+
+    return challenge?.maxPlayersPerTeam ?? 0;
+}
 function canStart(roomState) {
-  const challenge = roomState?.challenge;
-  if (challenge?.phase !== "lobby")
-    return false;
-  const players = roomState.entries?.[challenge.id] || {};
-  if (isUnityGame(challenge)) {
-    return Object.keys(roomState.teams).every(id => players[id]);
-  }
-  return Object.keys(players).length > 0;
+
+    const challenge = roomState?.challenge;
+
+    if (challenge?.phase !== "lobby")
+        return false;
+
+    const players = rankedTeams(roomState);
+
+    if (isUnityGame(challenge)) {
+
+        return Object.keys(
+            roomState.teams || {}
+        ).every(id =>
+            players.some(([teamId]) =>
+                teamId === id
+            )
+        );
+    }
+
+    return players.length > 0;
 }
 
 async function startChallenge() {
@@ -381,13 +494,16 @@ async function closeChallenge(winner, cancel = false) {
       return;
     let selected = winner;
     if (selected === 'AUTO') {
-      const ranked = Object.entries(s.entries?.[id] || {}).sort((a, b) => b[1].score - a[1].score);
+      const ranked = rankedTeams(s);
       if (!ranked.length || (ranked.length > 1 && ranked[0][1].score === ranked[1][1].score))
         return;
       selected = ranked[0][0];
     }
-    if (selected && !s.entries?.[id]?.[selected])
-      return;
+    if (selected &&
+    !rankedTeams(s).some(
+        ([teamId]) => teamId === selected
+    ))
+    return;
     if (selected)
       s.teams[selected].score += c.value;
     s.used = { ...s.used, [c.key]: true };
@@ -529,11 +645,13 @@ function renderJoin() {
   <h2>${esc(challenge.title)}</h2>
   <div class="clock" id="clock">--:--</div>
  `;
-  const claimed = entries().find(([, player]) => player.uid === user.uid);
+  const claimed = individualEntries().find(
+    player => player.uid === user.uid
+);
   const lobby = challenge.phase === "lobby";
   if (claimed && !selectedTeam) {
-    selectedTeam = claimed[0];
-    best = sent = claimed[1].score;
+    selectedTeam = claimed.teamId;
+best = sent = claimed.score;
     pendingTeam = "";
     if (!frame && challenge.phase !== "complete")
       loadFrame(challenge);
@@ -561,10 +679,23 @@ function renderJoin() {
     }
   }
   else if (lobby) {
-    statusLine.textContent = scoreError || "Choose one team slot.";
+    statusLine.textContent = scoreError || "Choose your team to play.";
     for (const [id, team] of teams()) {
-      const taken = !!state.entries?.[challenge.id]?.[id];
-      slots.append(button(team.name, () => {
+      const teamPlayers =
+    state.entries?.[challenge.id]?.[id] || {};
+
+const playerCount =
+    Object.keys(teamPlayers).length;
+
+const limit = maxPlayersPerTeam(challenge);
+
+const taken =
+    limit > 0 && playerCount >= limit;
+      slots.append(button(
+    `${team.name} (${playerCount}${
+        limit > 0 ? "/" + limit : ""
+    })`,
+    () => {
         if (!isUnityGame(challenge))
           return claim(id, challenge.id);
         // Only enter the host's list when Unity has actually loaded.
@@ -583,13 +714,58 @@ function renderJoin() {
 }
 
 async function claim(id, challengeId) {
-  const slot = ref(db, `rooms/${room}/entries/${challengeId}/${id}`);
-  const result = await runTransaction(slot, old => {
-    if (old === null)
-      return { uid: user.uid, score: 0 };
-  }, { applyLocally: false });
-  if (!result.committed)
-    throw Error("Team slot is already taken.");
+
+    const challenge = state?.challenge;
+
+    if (
+        challenge?.id !== challengeId ||
+        challenge.phase !== "lobby"
+    ) {
+        throw Error("Joining is closed.");
+    }
+
+    const existing = individualEntries().find(
+        player => player.uid === user.uid
+    );
+
+    if (existing) {
+        throw Error("You have already joined a team.");
+    }
+
+    const teamPlayers =
+        state.entries?.[challengeId]?.[id] || {};
+
+    const limit = maxPlayersPerTeam(challenge);
+
+    if (
+        limit > 0 &&
+        Object.keys(teamPlayers).length >= limit
+    ) {
+        throw Error("This team is full.");
+    }
+
+    const slot = ref(
+        db,
+        `rooms/${room}/entries/${challengeId}/${id}/${user.uid}`
+    );
+
+    const result = await runTransaction(
+        slot,
+        old => {
+
+            if (old !== null)
+                return;
+
+            return {
+                uid: user.uid,
+                score: 0
+            };
+        },
+        { applyLocally: false }
+    );
+
+    if (!result.committed)
+        throw Error("Unable to join this team.");
 }
 
 function loadFrame(challenge) {
@@ -682,7 +858,24 @@ async function flush() {
   const id = currentChallenge;
   const team = selectedTeam;
   try {
-    await update(ref(db, `rooms/${room}/entries/${id}/${team}`), { score: value });
+    const result = await runTransaction(
+    ref(
+        db,
+        `rooms/${room}/entries/${id}/${team}/${user.uid}/score`
+    ),
+    previous => {
+
+        if (previous === null)
+            return;
+
+        return Math.max(previous, value);
+    },
+    { applyLocally: false }
+);
+
+if (!result.committed) {
+    throw Error("Score transaction was not committed.");
+}
     if (id === currentChallenge) {
       sent = value;
       scoreError = "";

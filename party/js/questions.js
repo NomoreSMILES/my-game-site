@@ -139,7 +139,8 @@ export const starterBank = [
 
             "arcade": {
                 "url": "/spacegame.html",
-                "seconds": 30
+                "seconds": 30,
+                "maxPlayersPerTeam": 0
             }
         },
 
@@ -152,7 +153,8 @@ export const starterBank = [
 
             "arcade": {
                 "url": "/PebblePlatformer.html",
-                "seconds": 30
+                "seconds": 30,
+                "maxPlayersPerTeam": 0
             }
         },
 
@@ -165,7 +167,8 @@ export const starterBank = [
 
             "arcade": {
                 "url": "/MopOrDrop.html",
-                "seconds": 60
+                "seconds": 60,
+                "maxPlayersPerTeam": 0
             }
         },
 
@@ -178,7 +181,8 @@ export const starterBank = [
 
             "arcade": {
                 "url": "/FishyBuisness.html",
-                "seconds": 90
+                "seconds": 90,
+                "maxPlayersPerTeam": 0
             }
         },
 
@@ -191,7 +195,8 @@ export const starterBank = [
 
             "arcade": {
                 "url": "/DeliveryDillemmas.html",
-                "seconds": 90
+                "seconds": 90,
+                "maxPlayersPerTeam": 0
             }
         }
 
