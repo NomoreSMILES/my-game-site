@@ -7,10 +7,30 @@ const status = player.querySelector(".player-status");
 const progress = player.querySelector("progress");
 const warning = player.querySelector(".player-warning");
 const build = "Build/" + encodeURIComponent(player.dataset.build);
-const partyGame = ["SpaceGame", "Pebble Platformer"].includes(player.dataset.product)
-  && window.parent !== window
-  && new URLSearchParams(location.search).get("partyOrigin") === location.origin;
+const partyProducts = [
 
+    "SpaceGame",
+
+    "Pebble Platformer",
+
+    "Mop or Drop",
+
+    "Fishy Business",
+
+    "Delivery Dilemmas",
+];
+
+const partyGame =
+
+    partyProducts.includes(
+        player.dataset.product
+    ) &&
+
+    window.parent !== window &&
+
+    new URLSearchParams(
+        location.search
+    ).get("partyOrigin") === location.origin;
 // Keep the three Unity assets on the same build when a phone cached an older game.
 const revision = player.dataset.product === "Pebble Platformer"
   ? "?build=pebble1"

@@ -2,7 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
-import { starterBank } from "./questions.js?v=pebble1";
+import { starterBank } from "./questions.js?v=arcade2";
 const app = document.querySelector('#app'), status = document.querySelector('#status');
 const params = new URLSearchParams(location.search), mode = params.get('mode') || 'home';
 const room = (params.get('room') || '').toUpperCase();
@@ -413,13 +413,73 @@ function initJoin() {
 }
 
 function isUnityGame(challenge) {
-  return ["/spacegame.html", "/PebblePlatformer.html"].includes(gameUrl(challenge.url).pathname);
+
+    const unityGames = [
+
+        "/spacegame.html",
+
+        "/PebblePlatformer.html",
+
+        "/MopOrDrop.html",
+
+        "/FishyBuisness.html",
+
+        "/DeliveryDillemmas.html",
+
+        "/MeteorMinerGame.html"
+
+    ];
+
+    const path = gameUrl(
+        challenge.url
+    ).pathname;
+
+    return unityGames.includes(path);
 }
 
 function arcadeScore(challenge, score) {
-  if (gameUrl(challenge.url).pathname === "/PebblePlatformer.html")
-    return (score / 10).toFixed(1) + " m";
-  return Number(score).toLocaleString();
+
+    const path = gameUrl(
+        challenge.url
+    ).pathname;
+
+    const number = Number(score);
+
+    switch (path) {
+
+        case "/PebblePlatformer.html":
+
+            return (number / 10).toFixed(1) + " m";
+
+        case "/MopOrDrop.html":
+
+            return number.toLocaleString() +
+                (number === 1 ? " mess" : " messes");
+
+        case "/FishyBuisness.html":
+
+            return number.toLocaleString() +
+                (number === 1 ? " order" : " orders");
+
+        case "/DeliveryDillemmas.html":
+
+            return number.toLocaleString() +
+                (number === 1 ? " delivery" : " deliveries");
+
+        case "/MeteorMinerGame.html":
+
+            return number.toLocaleString() +
+                " ore points";
+
+        case "/party/friendilion.html":
+
+            return number.toLocaleString() +
+                " ft";
+
+        default:
+
+            return number.toLocaleString();
+    }
 }
 
 function clearGame() {
@@ -526,7 +586,7 @@ function loadFrame(challenge) {
   url.searchParams.set("partyOrigin", location.origin);
   const unityGame = isUnityGame(challenge);
   if (unityGame)
-    url.searchParams.set("v", "pebble1");
+   url.searchParams.set("v", "arcade2");
   document.body.classList.toggle("space-round", unityGame);
   frameOrigin = url.origin;
   frame = document.createElement("iframe");

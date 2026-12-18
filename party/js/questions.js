@@ -126,42 +126,76 @@ export const starterBank = [
         ]
       },
       {
-        "name": "MoreSmiles Arcade",
-        "clues": [
-          {
+    "name": "MoreSmiles Arcade",
+
+    "clues": [
+
+        {
             "value": 200,
-            "prompt": "Space Game — Get the highest score!",
-            "answer": "Highest score wins",
+
+            "prompt": "Space Game - Destroy as many aliens as possible!",
+
+            "answer": "Highest score wins.",
+
             "arcade": {
-              "url": "/spacegame.html",
-              "seconds": 30
+                "url": "/spacegame.html",
+                "seconds": 30
             }
-          },
-          {
+        },
+
+        {
             "value": 400,
-            "prompt": "Pebble Platformer — Climb as high as you can! Try again after a fall. Your best height counts.",
-            "answer": "Highest climb wins",
+
+            "prompt": "Pebble Platformer - Climb as high as possible! Your best height counts.",
+
+            "answer": "Highest climb wins.",
+
             "arcade": {
-              "url": "/PebblePlatformer.html",
-              "seconds": 30
+                "url": "/PebblePlatformer.html",
+                "seconds": 30
             }
-          },
-          {
+        },
+
+        {
             "value": 600,
-            "prompt": "Replace this clue: MoreSmiles Arcade 3",
-            "answer": "Replace this answer"
-          },
-          {
+
+            "prompt": "Mop or Drop - Clean as many messes as possible!",
+
+            "answer": "Most messes cleaned wins.",
+
+            "arcade": {
+                "url": "/MopOrDrop.html",
+                "seconds": 60
+            }
+        },
+
+        {
             "value": 800,
-            "prompt": "Replace this clue: MoreSmiles Arcade 4",
-            "answer": "Replace this answer"
-          },
-          {
+
+            "prompt": "Fishy Business - Complete as many correct fish orders as possible!",
+
+            "answer": "Most completed orders wins.",
+
+            "arcade": {
+                "url": "/FishyBuisness.html",
+                "seconds": 90
+            }
+        },
+
+        {
             "value": 1000,
-            "prompt": "Replace this clue: MoreSmiles Arcade 5",
-            "answer": "Replace this answer"
-          }
-        ]
+
+            "prompt": "Delivery Dilemmas - Deliver as many packages as possible!",
+
+            "answer": "Most successful deliveries wins.",
+
+            "arcade": {
+                "url": "/DeliveryDillemmas.html",
+                "seconds": 90
+            }
+        }
+
+    ]
       }
     ]
   },
@@ -320,4 +354,7 @@ export const starterBank = [
       }
     ]
   }
+
+
+
 ];
