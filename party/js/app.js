@@ -1,9 +1,11 @@
+import {mountScene} from '../closet.js?v=4';
+import {tiers,badge} from '../relics.js?v=4';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 import { starterBank } from "./questions.js?v=arcade4";
-import { FRIENDILLION_QUESTIONS, getFriendillionRound } from "../friendillion-questions.js?v=1";
+import { FRIENDILLION_QUESTIONS, getFriendillionRound } from "../friendillion-questions.js?v=4";
 const app = document.querySelector('#app'), status = document.querySelector('#status');
 const params = new URLSearchParams(location.search), mode = params.get('mode') || 'home';
 const room = (params.get('room') || '').toUpperCase();
@@ -282,7 +284,28 @@ function challengeView() {
   return `<h2>${esc(c.title)} • ${money(c.value)}</h2><p>Room: <strong>${esc(room)}</strong> · <a href="${esc(url('join'))}">Join challenge</a></p><div class="clock" id="clock">--:--</div>${c.key === "final" ? '<div class="panel"><h2 id="friendillion-prompt">Waiting for host</h2><p id="friendillion-round">Pass one phone per team to a new player after each question.</p></div>' : ''}<div id="rankings">${leaderboard()}</div>${c.phase === 'complete' ? `<h2>${c.winner ? esc(teamName(c.winner)) + ' wins!' : 'Challenge closed — no award'}</h2>` : ''}`;
 }
 
+let tvId='', tvScores=new Map(), latest=new Map();
+function displayFinal(c){
+ const rows=entries();
+ if(tvId!==c.id || !el('tvScene')){
+   tvId=c.id;tvScores.clear();latest.clear();
+   app.classList.add('showcase');
+   app.innerHTML='<div class="banner"><h1>Final Jeopardy</h1><div class="clock" id="clock"></div></div><div id="friendillion-round"></div><h2 id="friendillion-prompt"></h2><div class="theatre"><canvas id="tvScene" width="1672" height="941"></canvas><div id="standings"></div></div><h2 id="outcome"></h2>';
+   mountScene(el('tvScene'),()=>entries()[0]?.[1]?.score||0);
+ }
+ const order=c.phase==='lobby'?teams().map(([id])=>[id,rows.find(([k])=>k===id)?.[1]]):rows;
+ el('standings').innerHTML=order.map(([id,t])=>{
+    const value=t?.score||0;
+    if(tvScores.has(id)&&value>tvScores.get(id))latest.set(id,badge(value-tvScores.get(id)));
+    tvScores.set(id,value);
+    return '<section class="standing"><div><span>'+esc(teamName(id))+'</span><strong>'+(c.phase==='lobby'?(t?'Ready':'Waiting'):value+' steps')+'</strong></div>'+(latest.get(id)||'')+'</section>';
+ }).join('');
+ el('outcome').textContent=c.phase==='complete'?(c.winner?teamName(c.winner)+' wins '+money(c.value)+'!':'No award'):c.phase==='lobby'?'Join room '+room+' · One phone per team':'';
+ tick();
+}
 function renderDisplay() {
+  if(state?.screen==='arcade'&&state.challenge?.key==='final')return displayFinal(state.challenge);
+  app.classList.remove('showcase');
   if (!state) {
     app.innerHTML = '<p>Waiting for room…</p>';
     return;
@@ -326,6 +349,11 @@ function renderHost() {
   }
   if (state.screen === 'arcade' && c) {
     controls.innerHTML = challengeView();
+    if(c.key==='final'){
+      const key=document.createElement('details');
+      key.innerHTML='<summary>Host scoring guide</summary><div class="tiers">'+tiers.map(([n])=>badge(n)).join('')+'</div>';
+      extra.append(key);
+    }
     const row = document.createElement('div');
     row.className = 'row';
     controls.append(row);
@@ -618,7 +646,7 @@ function arcadeScore(challenge, score) {
         case "/party/friendilion.html":
 
             return number.toLocaleString() +
-                " ft";
+                " steps";
 
         default:
 
@@ -650,6 +678,7 @@ function renderJoin() {
     clearGame();
     currentChallenge = challenge?.id || "";
   }
+  app.classList.toggle("final-phone", challenge?.key==="final" && !!frame);
   const slots = el("slots");
   const statusLine = el("my-status");
   slots.replaceChildren();
@@ -793,6 +822,8 @@ function loadFrame(challenge) {
   document.body.classList.toggle("space-round", unityGame);
   frameOrigin = url.origin;
   frame = document.createElement("iframe");
+  app.classList.toggle("final-phone", challenge.key==="final");
+  if(challenge.key==="final")url.searchParams.set("v","4");
   frame.title = "Arcade game";
   frame.src = url.href;
   frame.addEventListener("load", () => sendState(true));
@@ -949,6 +980,11 @@ function tick() {
       ? 'Question ' + (round + 1) + ' of ' + FRIENDILLION_QUESTIONS.length + ' · Pass the phone each round'
       : 'One phone per team · Highest depth wins';
   }
+  if(finalPrompt && clock && c?.phase==='running' && now()>=c.startAt && now()<c.endAt){
+    const n=FRIENDILLION_QUESTIONS.length;
+    const r=getFriendillionRound(c.startAt,c.endAt,now(),n);
+    clock.textContent=Math.ceil((c.startAt+(r+1)*(c.endAt-c.startAt)/n-now())/1000)+'s';
+  }
   if (mode === 'join')
     sendState();
   if (mode === 'host' && state?.screen === 'arcade' && c?.phase === 'running') {
@@ -1083,4 +1119,3 @@ else {
     app.textContent = e.message;
   }
 }
-

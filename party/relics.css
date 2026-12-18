@@ -1,0 +1,12 @@
+.relic{display:flex;align-items:center;gap:.65em;color:var(--hue);font:800 clamp(13px,1.55vw,26px)/1.15 ui-monospace,Consolas,monospace;text-transform:uppercase;text-align:left;letter-spacing:-.035em}
+.relic strong{margin-left:auto;color:inherit;font:inherit}.relic i{flex:none;display:block;width:17em;height:16em;font-size:2px;filter:drop-shadow(0 2px 0 #080615)}.relic i b{display:block;width:1em;height:1em}
+.tiers{display:grid;gap:6px;margin-top:10px}.tiers .relic{padding:7px 10px;background:#15122e;border:1px solid #43385b;border-radius:5px}
+body:has(.showcase){background:#100c25;color:#fff2d9}body:has(.showcase)>header,body:has(.final-phone)>header,.final-phone>h1,.final-phone #join-info,.final-phone #join-ranks{display:none}
+#app.final-phone{max-width:900px;margin:auto;padding:0}.final-phone #my-status{font-size:13px;text-align:center;margin:4px}.final-phone iframe{border:0;height:calc(100dvh - 42px);display:block}
+#app.showcase{max-width:1600px;margin:auto;padding:2vw}.showcase h1{font:900 clamp(28px,4vw,76px)/1 monospace;letter-spacing:.06em;color:#fff0dc;text-shadow:3px 3px #bc4368;margin:0}.showcase .banner{display:flex;align-items:center;justify-content:space-between;gap:14px}.showcase .clock{color:#ffcc75;font-size:clamp(24px,4vw,68px)}
+.showcase .theatre{display:grid;grid-template-columns:1.75fr 1fr;gap:2vw;align-items:start}.theatre canvas{width:100%;image-rendering:pixelated;border-radius:10px}
+.showcase h2{font-size:clamp(22px,3.3vw,64px);margin:12px 0 22px}.showcase #friendillion-round{color:#d8b9ef;font-weight:700;letter-spacing:.04em}
+.standing{background:#211b3b;border-left:4px solid #b173d6;padding:.7vw 1vw;margin:0 0 9px;display:grid;gap:5px}
+.standing:first-child{border-color:#ffd067}.standing>div{display:flex;justify-content:space-between;gap:8px;font-size:clamp(18px,2vw,40px);overflow-wrap:anywhere}.standing strong{white-space:nowrap}.standing .relic{font-size:clamp(12px,1.2vw,22px)}.standing .relic i{font-size:1.5px}
+@media(max-width:740px){.showcase .theatre{grid-template-columns:1fr}.standing{padding:8px}}
+.theatre #tvScene{display:block;image-rendering:auto;height:auto;border-radius:0}
