@@ -3,6 +3,7 @@ import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassw
 import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 import { starterBank } from "./questions.js?v=arcade4";
+import { FRIENDILLION_QUESTIONS, getFriendillionRound } from "../friendillion-questions.js?v=1";
 const app = document.querySelector('#app'), status = document.querySelector('#status');
 const params = new URLSearchParams(location.search), mode = params.get('mode') || 'home';
 const room = (params.get('room') || '').toUpperCase();
@@ -135,22 +136,27 @@ function validateBank(b) {
 let bank = readBank(), db, auth, user, rr, offset = 0, connected = false, state = null;
 const now = () => Date.now() + offset;
 const teams = () => Object.entries(state?.teams || {});
+// Support the legacy {uid, score} record without counting its fields as players.
+function teamPlayers(record, teamId) {
+  if (!record || typeof record !== "object") return [];
+  const validScore = score => Number.isInteger(score) && score >= 0 && score <= 1000000;
+  const players = new Map();
+  if (typeof record.uid === "string" && validScore(record.score)) {
+    players.set(record.uid, { uid: record.uid, score: record.score, teamId });
+  }
+  for (const [uid, player] of Object.entries(record)) {
+    if (!player || typeof player !== "object" || player.uid !== uid || !validScore(player.score)) continue;
+    const previous = players.get(uid);
+    players.set(uid, { uid, score: Math.max(previous?.score ?? 0, player.score), teamId });
+  }
+  return [...players.values()];
+}
+
 function individualEntries(roomState = state) {
-    const challengeId = roomState?.challenge?.id;
-
-    const data =
-        roomState?.entries?.[challengeId] || {};
-
-    return Object.entries(data).flatMap(
-        ([teamId, players]) =>
-            Object.entries(players).map(
-                ([uid, player]) => ({
-                    ...player,
-                    uid,
-                    teamId
-                })
-            )
-    );
+  const challengeId = roomState?.challenge?.id;
+  const data = roomState?.entries?.[challengeId] || {};
+  return Object.entries(data).flatMap(([teamId, record]) =>
+    teamPlayers(record, teamId));
 }
 
 function rankedTeams(roomState = state) {
@@ -196,7 +202,7 @@ function leaderboard() {
     const players = entries();
 
     if (challenge?.phase === "lobby" &&
-        isUnityGame(challenge)) {
+        waitsForReady(challenge)) {
 
         return teams().map(([id, team]) => {
 
@@ -273,7 +279,7 @@ function renderClue(c) {
 
 function challengeView() {
   const c = state.challenge;
-  return `<h2>${esc(c.title)} • ${money(c.value)}</h2><p>Room: <strong>${esc(room)}</strong> · <a href="${esc(url('join'))}">Join challenge</a></p><div class="clock" id="clock">--:--</div><div id="rankings">${leaderboard()}</div>${c.phase === 'complete' ? `<h2>${c.winner ? esc(teamName(c.winner)) + ' wins!' : 'Challenge closed — no award'}</h2>` : ''}`;
+  return `<h2>${esc(c.title)} • ${money(c.value)}</h2><p>Room: <strong>${esc(room)}</strong> · <a href="${esc(url('join'))}">Join challenge</a></p><div class="clock" id="clock">--:--</div>${c.key === "final" ? '<div class="panel"><h2 id="friendillion-prompt">Waiting for host</h2><p id="friendillion-round">Pass one phone per team to a new player after each question.</p></div>' : ''}<div id="rankings">${leaderboard()}</div>${c.phase === 'complete' ? `<h2>${c.winner ? esc(teamName(c.winner)) + ' wins!' : 'Challenge closed — no award'}</h2>` : ''}`;
 }
 
 function renderDisplay() {
@@ -398,10 +404,11 @@ async function openFinal() {
     s.challenge = {
       id: challengeId,
       key: 'final',
-      title: 'FINAL JEOPARDY',
+      title: 'FINAL JEOPARDY · FRIENDILLION',
       value: 5000,
-      url: gameUrl('final-countdown.html').href,
-      seconds: 60,
+      url: gameUrl('friendillion.html').href,
+      seconds: 120,
+      maxPlayersPerTeam: 1,
       phase: 'lobby'
     };
     s.screen = 'arcade';
@@ -426,6 +433,10 @@ async function finishClue(id, n) {
   });
 }
 
+function countTeamPlayers(challengeId, id) {
+  return teamPlayers(state?.entries?.[challengeId]?.[id], id).length;
+}
+
 function maxPlayersPerTeam(challenge) {
 
     if (challenge?.key === "final")
@@ -442,7 +453,7 @@ function canStart(roomState) {
 
     const players = rankedTeams(roomState);
 
-    if (isUnityGame(challenge)) {
+    if (waitsForReady(challenge)) {
 
         return Object.keys(
             roomState.teams || {}
@@ -522,6 +533,7 @@ let selectedTeam = "";
 let pendingTeam = "";
 let ready = false;
 let lastActive = null;
+let lastFinalState = "";
 let best = 0;
 let sent = 0;
 let writing = false;
@@ -537,6 +549,10 @@ function initJoin() {
   <div id="game-frame"></div>
   <div id="join-ranks"></div>
  `;
+}
+
+function waitsForReady(challenge) {
+  return challenge?.key === "final" || isUnityGame(challenge);
 }
 
 function isUnityGame(challenge) {
@@ -598,6 +614,7 @@ function arcadeScore(challenge, score) {
             return number.toLocaleString() +
                 " ore points";
 
+        case "/party/friendillion.html":
         case "/party/friendilion.html":
 
             return number.toLocaleString() +
@@ -617,6 +634,7 @@ function clearGame() {
   best = sent = 0;
   ready = false;
   lastActive = null;
+  lastFinalState = "";
   scoreError = "";
   el("game-frame").replaceChildren();
   document.body.classList.remove("space-round");
@@ -681,11 +699,7 @@ best = sent = claimed.score;
   else if (lobby) {
     statusLine.textContent = scoreError || "Choose your team to play.";
     for (const [id, team] of teams()) {
-      const teamPlayers =
-    state.entries?.[challenge.id]?.[id] || {};
-
-const playerCount =
-    Object.keys(teamPlayers).length;
+       const playerCount = countTeamPlayers(challenge.id, id);
 
 const limit = maxPlayersPerTeam(challenge);
 
@@ -696,7 +710,7 @@ const taken =
         limit > 0 ? "/" + limit : ""
     })`,
     () => {
-        if (!isUnityGame(challenge))
+        if (!waitsForReady(challenge))
           return claim(id, challenge.id);
         // Only enter the host's list when Unity has actually loaded.
         pendingTeam = id;
@@ -732,14 +746,16 @@ async function claim(id, challengeId) {
         throw Error("You have already joined a team.");
     }
 
-    const teamPlayers =
-        state.entries?.[challengeId]?.[id] || {};
+    const record = state.entries?.[challengeId]?.[id];
+    if (typeof record?.uid === "string") {
+        throw Error("This challenge uses an older score format. Ask the host to open a fresh challenge.");
+    }
 
     const limit = maxPlayersPerTeam(challenge);
 
     if (
         limit > 0 &&
-        Object.keys(teamPlayers).length >= limit
+        countTeamPlayers(challengeId, id) >= limit
     ) {
         throw Error("This team is full.");
     }
@@ -799,9 +815,26 @@ function sendState(force = false) {
   if (!frame)
     return;
   const playing = !!selectedTeam && active();
-  if (force || playing !== lastActive) {
+  const challenge = state?.challenge;
+  const finalState = challenge?.key === "final"
+    ? [challenge.id, challenge.phase, challenge.startAt, challenge.endAt, selectedTeam].join("|")
+    : "";
+  if (force || playing !== lastActive || finalState !== lastFinalState) {
     lastActive = playing;
-    frame.contentWindow?.postMessage({ type: "party-state", active: playing }, frameOrigin);
+    lastFinalState = finalState;
+    const message = { type: "party-state", active: playing };
+    if (challenge?.key === "final") {
+      Object.assign(message, {
+        challengeId: challenge.id,
+        team: selectedTeam || pendingTeam,
+        phase: challenge.phase,
+        startAt: challenge.startAt || 0,
+        endAt: challenge.endAt || 0,
+        serverNow: now(),
+        score: best
+      });
+    }
+    frame.contentWindow?.postMessage(message, frameOrigin);
   }
 }
 window.addEventListener("message", async (event) => {
@@ -846,7 +879,7 @@ window.addEventListener("message", async (event) => {
   best = score;
   el("my-status").textContent = teamName(selectedTeam) + " · Best " + arcadeScore(state.challenge, best);
   // Submit Unity scores immediately, especially during the last timer tick.
-  if (isUnityGame(state.challenge) || state.challenge.endAt - now() < 500)
+  if (waitsForReady(state.challenge) || state.challenge.endAt - now() < 500)
     flush();
 });
 
@@ -890,7 +923,7 @@ if (!result.committed) {
   }
   finally {
     writing = false;
-    if (id === currentChallenge && best > value && isUnityGame(state.challenge))
+    if (id === currentChallenge && best > value && waitsForReady(state.challenge))
       flush();
   }
 }
@@ -904,6 +937,17 @@ function tick() {
       return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     })();
     clock.textContent = t;
+  }
+  const finalPrompt = el('friendillion-prompt');
+  if (finalPrompt && c?.key === 'final') {
+    const round = getFriendillionRound(c.startAt, c.endAt, now(), FRIENDILLION_QUESTIONS.length);
+    finalPrompt.textContent = c.phase === 'complete' || round === FRIENDILLION_QUESTIONS.length
+      ? 'Expedition complete'
+      : round < 0 ? 'Prepare to enter the closet'
+      : FRIENDILLION_QUESTIONS[round].prompt;
+    el('friendillion-round').textContent = round >= 0 && round < FRIENDILLION_QUESTIONS.length
+      ? 'Question ' + (round + 1) + ' of ' + FRIENDILLION_QUESTIONS.length + ' · Pass the phone each round'
+      : 'One phone per team · Highest depth wins';
   }
   if (mode === 'join')
     sendState();
@@ -1039,3 +1083,4 @@ else {
     app.textContent = e.message;
   }
 }
+
