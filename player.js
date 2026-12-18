@@ -32,7 +32,14 @@ const partyGame =
         location.search
     ).get("partyOrigin") === location.origin;
 // Keep the three Unity assets on the same build when a phone cached an older game.
-const revision = player.dataset.product === "Pebble Platformer"
+const arcadeRevisions = {
+  "Mop or Drop": "mop-9f100cf1",
+  "Fishy Business": "fish-97fd4230",
+  "Delivery Dilemmas": "delivery-r3"
+};
+const revision = arcadeRevisions[player.dataset.product]
+  ? "?build=" + arcadeRevisions[player.dataset.product]
+  : player.dataset.product === "Pebble Platformer"
   ? "?build=pebble1"
   : partyGame ? "?build=party-8e3deae6" : "";
 const suffix = (player.dataset.suffix || "") + revision;
@@ -96,6 +103,12 @@ async function startGame() {
     // Enter the mobile scene through the title screen before the host countdown.
     if (partyGame && player.dataset.product === "Pebble Platformer" && !window.pebbleSession) {
       unity.SendMessage("Canvas", "StartGameMobile");
+    }
+
+    // The Mop menu's Play button calls EndScene.OnClick on Canvas.
+    // Let the actual gameplay scene announce readiness, even on a slow phone.
+    if (partyGame && player.dataset.product === "Mop or Drop" && !window.moreSmilesParty) {
+      unity.SendMessage("Canvas", "OnClick");
     }
 
     if (!partyGame && typeof window.partyUnityReady === "function") {
