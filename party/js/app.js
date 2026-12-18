@@ -2,7 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
-import { starterBank } from "./questions.js?v=arcade2";
+import { starterBank } from "./questions.js?v=arcade3";
 const app = document.querySelector('#app'), status = document.querySelector('#status');
 const params = new URLSearchParams(location.search), mode = params.get('mode') || 'home';
 const room = (params.get('room') || '').toUpperCase();
@@ -73,6 +73,17 @@ function readBank() {
       && pebble.answer === "Replace this answer"
       && !pebble.arcade && !pebble.media) {
       category.clues[1] = structuredClone(starterBank[0].categories[4].clues[1]);
+    }
+    // Upgrade untouched arcade placeholders without replacing edited questions.
+    if (category.name === "MoreSmiles Arcade") {
+      for (let i = 2; i < 5; i++) {
+        const clue = category.clues[i];
+        if (clue?.value === 200 * (i + 1)
+          && clue.prompt === "Replace this clue: MoreSmiles Arcade " + (i + 1)
+          && clue.answer === "Replace this answer" && !clue.arcade && !clue.media) {
+          category.clues[i] = structuredClone(starterBank[0].categories[4].clues[i]);
+        }
+      }
     }
     return saved;
   }
@@ -586,7 +597,7 @@ function loadFrame(challenge) {
   url.searchParams.set("partyOrigin", location.origin);
   const unityGame = isUnityGame(challenge);
   if (unityGame)
-   url.searchParams.set("v", "arcade2");
+   url.searchParams.set("v", "arcade3");
   document.body.classList.toggle("space-round", unityGame);
   frameOrigin = url.origin;
   frame = document.createElement("iframe");
