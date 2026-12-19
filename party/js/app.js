@@ -1,4 +1,5 @@
-import {createFinal,advance} from '../finale.js?v=6';
+import {createFinal,advance} from '../finale.js?v=7';
+import {deck,deckControls} from '../expedition.js?v=7';
 import {mountArtist} from './artist.js?v=2';
 let stopArtist=null;
 import {mountScene} from '../closet.js?v=4';
@@ -427,6 +428,7 @@ async function choose(key) {
 }
 
 async function openFinal() {
+  const count=deck().length;
   const challengeId = crypto.randomUUID();
   await runTransaction(rr, s => {
     if (!s ||
@@ -441,7 +443,7 @@ async function openFinal() {
       title: 'FINAL JEOPARDY · FRIENDILLION',
       value: 5000,
       url: gameUrl('friendillion.html').href,
-      seconds: 120,
+      count,seconds: count*15,
       maxPlayersPerTeam: 1,
       phase: 'lobby'
     };
@@ -1084,6 +1086,10 @@ function hostSetup() {
     }
     el('setup').innerHTML = '<h2>Create a room</h2><label>Team names (comma separated)<input id="names" value="Team Santa, Team Grinch, Team Snowman"></label><div id="create"></div><h2>Question editor</h2><p>Edit JSON or copy it to save a backup. Only the host browser stores the answers.</p><textarea id="bank"></textarea><div id="bank-actions" class="row"></div>';
     el('bank').value = JSON.stringify(bank, null, 2);
+    const extras=document.createElement('section');
+    extras.className='panel';
+    deckControls(extras);
+    el('setup').append(extras);
     const picker=document.createElement('input');
     picker.type='file';
     picker.accept='.json,application/json';
