@@ -1,7 +1,9 @@
+import {drop,stopDrop} from './descent.js?v=7';
+import {deck,match,deckControls} from './expedition.js?v=7';
 import {attachSuggestion} from './suggestions.js';
-import {mountScene} from './closet.js?v=4';
+import {mountScene} from './closet.js?v=8';
 import {badge,tiers} from './relics.js?v=4';
-import { FRIENDILLION_QUESTIONS as questions, answerDepth, getFriendillionRound } from './friendillion-questions.js?v=4';
+import { FRIENDILLION_QUESTIONS as standard, getFriendillionRound } from './friendillion-questions.js?v=4';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), ctx = canvas.getContext('2d');
@@ -10,6 +12,8 @@ const W = canvas.width, H = canvas.height;
 const embedded = window.parent !== window;
 const partyOrigin = new URLSearchParams(location.search).get('partyOrigin');
 const inParty = embedded && partyOrigin === location.origin;
+let questions=inParty?standard:deck();
+let previewSteps=0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const answer = $('answer'), submit = $('submit');
 let phase = 'lobby', active = false, start = 0, end = 0, offset = 0;
@@ -50,9 +54,29 @@ window.addEventListener('message', event => {
 
 if (!inParty) {
   $('practice').hidden = false;
+  const preview=$('previews');
+  preview.hidden=false;
+  $('practice').textContent='Start practice · '+questions.length+' questions';
+  for(const [points,name,hue] of tiers){
+    const b=document.createElement('button');
+    b.type='button';b.textContent=name+' +'+points;
+    b.style.cssText='margin:4px;background:#171329;color:'+hue+';border:1px solid '+hue;
+    b.onclick=()=>{
+      canvas.scrollIntoView({block:'center'});
+      drop(canvas,{points,answer:['No answer','Spaghetti','Ravioli','Fusilli','Orecchiette','Rotini'][tiers.findIndex(a=>a[0]===points)]},previewSteps+=points);
+      playChime(points);
+    };
+    preview.append(b);
+  }
+  const controls=document.createElement('div');
+  preview.append(controls);
+  deckControls(controls,()=>{
+    questions=deck();
+    $('practice').textContent='Start practice · '+questions.length+' questions';
+  });
   $('phase').textContent = 'Practice mode';
   $('practice').addEventListener('click', () => {
-    phase='running';active=true;offset=0;start=Date.now()+3000;end=start+questions.length*15000;
+    stopDrop(canvas);preview.hidden=true;previewSteps=0;phase='running';active=true;offset=0;start=Date.now()+3000;end=start+questions.length*15000;
     challengeId='practice-'+Date.now();team='practice';depth=visualDepth=0;submitted={};round=-2;
     $('practice').hidden=true;updateUI();
   });
@@ -138,12 +162,13 @@ $('answer-form').addEventListener('submit', event => {
   if (!active||phase!=='running'||index<0||index>=questions.length||index!==round||submitted[index]) return;
   const typed=answer.value.trim();
   if (!typed) { $('feedback').textContent='Enter an answer first.';answer.focus();return; }
-  const feet=answerDepth(questions[index],typed);
+  const feet=match(questions[index],typed);
+  drop(canvas,{points:feet,answer:typed},depth+feet);
   submitted[index]={feet};depth+=feet;persist();report();
   answer.blur();showFeedback(submitted[index]);playChime(feet);updateUI();
 });
 
 
 $('tiers').innerHTML=tiers.map(([n])=>badge(n)).join('');
-mountScene(canvas,()=>depth);
+mountScene(canvas,()=>previewSteps||depth);
 setInterval(updateUI,100);updateUI();

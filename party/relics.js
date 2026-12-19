@@ -1,5 +1,5 @@
 // Original 16-pixel sprites. Each row uses a shared six-shade palette.
-const art = [
+export const art = [
 [
 ".................",
 "...11111111111...",

@@ -1,11 +1,13 @@
-import {mountScene} from './closet.js?v=5';
+import {mountScene} from './closet.js?v=8';
 import {tiers,badge} from './relics.js?v=5';
-import {FRIENDILLION_QUESTIONS as bank,answerDepth} from './friendillion-questions.js?v=5';
+import {FRIENDILLION_QUESTIONS as bank} from './friendillion-questions.js?v=5';
 
+import {deck,match} from './expedition.js?v=7';
+import {drop,revealTime,stopDrop} from './descent.js?v=7';
 const values=tiers.map(t=>t[0]);
 const score=(c,id)=>c.totals?.[id]||0;
 const seated=c=>Object.keys(c.seats||{});
-const approve=(q,a)=>answerDepth(q,a)||null;
+const approve=(q,a)=>match(q,a)||null;
 const key=c=>'q'+(c.index||0);
 const timed=c=>c.phase==='answer';
 import {suggest,attachSuggestion} from './suggestions.js';
@@ -32,14 +34,14 @@ export function advance(s,expected,action,now,data={}){
     case 'reveal':
       if(c.phase!=='review')return;
       if(ids.some(id=>!values.includes(data[id]?.points)||typeof data[id].answer!=='string'||data[id].answer.length>60))return;
-      c.results=data;
+      c.results=data;c.revealedAt=Math.round(now);
       for(const id of ids)c.totals[id]+=data[id].points;
       c.phase='reveal';break;
     case 'next':
-      if(c.phase!=='reveal'||c.index>=bank.length-1)return;
+      if(c.phase!=='reveal'||c.index>=(c.count||bank.length)-1)return;
       c.index++;begin(c,now);break;
     case 'award':
-      if(c.phase!=='reveal'||c.index!==bank.length-1||s.used?.final)return;
+      if(c.phase!=='reveal'||c.index!==(c.count||bank.length)-1||s.used?.final)return;
       if(data.id){
         if(!ids.includes(data.id)||ids.some(id=>score(c,id)>score(c,data.id)))return;
         s.teams[data.id].score+=c.value;
@@ -53,11 +55,16 @@ export function advance(s,expected,action,now,data={}){
   return s;
 }
 function begin(c,now){
+ const current=deck()[c.index];
+ if(!current)throw Error('Restore your Friendillion file before continuing.');
+ c.prompt=current.prompt;delete c.revealedAt;
  c.roundKey=key(c);
  c.phase='answer';c.startAt=Math.round(now)+3000;c.endAt=c.startAt+15000;
  delete c.results;
 }
 export function createFinal({app,mode,user,room,now,esc,button,change,watch,submit,online}){
+
+ let lastReveal='';
  let state,sub='',stop,answers=null,decisions={},pending=false,layout='',failed='',closing=false;
  const el=id=>app.querySelector('#'+id);
  const text=(id,v)=>{const n=el(id);if(n&&n.textContent!==v)n.textContent=v};
@@ -68,7 +75,8 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
  function act(c,action,data){return change(c,action,data)}
  function render(s){
    state=s;
-   const c=s.challenge,ids=Object.keys(s.teams),q=bank[c.index||0];
+   const questions=mode==='host'?deck():bank;
+   const c=s.challenge,ids=Object.keys(s.teams),q=questions[c.index||0]||{prompt:c.prompt,answers:[]};
    const mine=ids.find(id=>c.seats?.[id]===user.uid);
    const watchPath=mode==='host'&&['answer','review'].includes(c.phase)?c.id+'/'+key(c):
      mode==='join'&&mine&&timed(c)?c.id+'/'+key(c)+'/'+mine:'';
@@ -81,7 +89,7 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
      },e=>{if(sub===token){failed=e.message;render(state)}});
    }
    const title=c.phase==='lobby'?'One phone per team':c.phase==='complete'?(c.winner?s.teams[c.winner].name+' wins $'+c.value.toLocaleString():'Final complete'):q.prompt;
-   const caption=c.phase==='lobby'?'Room '+room:'Question '+(c.index+1)+' / '+bank.length;
+   const caption=c.phase==='lobby'?'Room '+room+' · '+(c.count||bank.length)+' questions':'Question '+(c.index+1)+' / '+(c.count||bank.length);
    const banner='<div class="f-head"><b>'+esc(caption)+'</b><strong id="ftimer"></strong></div><h2 id="ftitle"></h2>';
    app.classList.add('expedition-live');
    if(mode==='display'){
@@ -90,12 +98,33 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
        layout=signature;app.classList.add('tv-live');
        app.innerHTML=banner+'<div class="lanes" style="--columns:'+(ids.length>4?3:2)+'">'+ids.map((id,i)=>
          '<article style="--team:'+['#ff808d','#7ce6b4','#9cc5ff','#f4c46d'][i%4]+'"><div class="f-team"><b>'+esc(s.teams[id].name)+'</b><strong id="total'+i+'"></strong></div><canvas id="lane'+i+'"></canvas><div id="result'+i+'" class="f-result"></div></article>').join('')+'</div>';
-       ids.forEach((id,i)=>mountScene(el('lane'+i),()=>score(state.challenge,id)));
+       ids.forEach((id,i)=>{
+         const canvas=el('lane'+i),wrapper=document.createElement('div');
+         wrapper.style.cssText='position:relative;overflow:hidden;border-radius:6px;margin:10px 0';
+         canvas.style.margin='0';canvas.before(wrapper);wrapper.append(canvas);
+         mountScene(canvas,()=>score(state.challenge,id));
+       });
+     }
+     const token=c.id+'/'+c.index;
+     const fresh=c.phase==='reveal'&&lastReveal!==token;
+     if(fresh){
+       lastReveal=token;
      }
      ids.forEach((id,i)=>{
-       text('total'+i,score(c,id)+' steps');
-       const result=c.results?.[id];
-       el('result'+i).innerHTML=result?'<b>'+esc(result.answer||'No answer')+'</b>'+badge(result.points):
+       const result=c.results?.[id],lane=el('lane'+i),total=score(c,id);
+       if(c.phase!=='reveal')stopDrop(lane);
+       const reveal=()=>'<b>'+esc(result.answer||'No answer')+'</b>'+badge(result.points);
+       if(fresh&&result&&now()-c.revealedAt<revealTime(result.points)){
+         el('result'+i).textContent=result.answer||'No answer';
+         text('total'+i,(total-result.points)+' steps');
+         drop(lane,result,total,now()-c.revealedAt,n=>{
+           text('total'+i,n+' steps');
+           if(n===total&&el('result'+i)&&!el('result'+i).querySelector('.relic'))el('result'+i).innerHTML=reveal();
+         });
+         return;
+       }
+       text('total'+i,total+' steps');
+       el('result'+i).innerHTML=result?reveal():
          c.phase==='lobby'?(c.seats?.[id]?'Ready':'Waiting for player'):c.phase==='review'?'Host reviewing answers':'';
      });
    }else if(mode==='host'){
@@ -130,6 +159,11 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
        }
      }
      const add=(label,a,d={},disabled=false)=>el('actions').append(button(label,()=>act(c,a,d),disabled));
+     if(c.phase==='review'&&c.index>=bank.length){
+       const note=document.createElement('p');
+       note.textContent=!questions[c.index]?'Private file missing. Judge by hand.':['Accept either order. Judge new pairs by sound and originality.','Accept familiar nicknames for places.','Judge each item manually. No items were preset.','Use +100 for a real person you did not know.','Accept course abbreviations.','Check the hall letter.','Recognizable fragments count.'][c.index-bank.length];
+       el('actions').before(note);
+     }
      if(c.phase==='lobby'){add('Start Friendillion','start',{},seated(c).length!==ids.length);add('Cancel','cancel')}
      if(timed(c))el('actions').append('Review opens when the timer ends.');
      if(c.phase==='review'){
@@ -138,7 +172,7 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
        add('Reveal & walk','reveal',result,!ready||!online());
      }
      if(c.phase==='reveal'){
-       if(c.index<bank.length-1)add('Next question','next');
+       if(c.index<(c.count||bank.length)-1)add('Next question','next');
        else{
          const top=Math.max(...ids.map(id=>score(c,id)));
          const winners=ids.filter(id=>score(c,id)===top);
@@ -172,7 +206,7 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
            };
          }else if(c.results?.[mine]){
            const result=c.results[mine];box.insertAdjacentHTML('beforeend','<p>'+esc(result.answer||'No answer')+'</p>'+badge(result.points));
-           if(c.index<bank.length-1)box.append('Pass the phone to the next teammate.');
+           if(c.index<(c.count||bank.length)-1)box.append('Pass the phone to the next teammate.');
          }else box.append(c.phase==='review'?'Waiting for host review':typeof answers==='string'?'Locked in · '+answers:'Connecting…');
        }
      }
@@ -185,7 +219,7 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
    if(!state)return;
    const c=state.challenge,t=now();
    const waiting=t<c.startAt;
-   if(timed(c))text('ftitle',waiting?'Get ready…':bank[c.index].prompt);
+   if(timed(c))text('ftitle',waiting?'Get ready…':(c.prompt||bank[c.index]?.prompt));
    const remaining=Math.ceil(((waiting?c.startAt:c.endAt)-t)/1000);
    text('ftimer',!online()?'Reconnecting…':timed(c)?(waiting?'Starts in ':'')+Math.max(0,remaining)+'s':
       ({review:'Judging',reveal:'Results',lobby:'Friendillion',complete:'Final'})[c.phase]);

@@ -1,3 +1,4 @@
+export const journeys=new WeakMap();
 // Original illustration at native resolution. Animate only the character patch.
 export function mountScene(canvas, score) {
   const source = new Image();
@@ -74,7 +75,7 @@ export function mountScene(canvas, score) {
     }
     function drawWorld(){
       const shift=Math.round(distance);
-      const camera=Math.max(0,shift-240);
+      const camera=Math.round(tracking??follow(shift));
       const dx=shift-camera;
       ctx.drawImage(bg.canvas,0,98,1672,843,-camera,98,1672,843);
       for(let i=0,edge=1672-camera;edge<1672;i++,edge+=720){
@@ -116,23 +117,38 @@ export function mountScene(canvas, score) {
     }
     let start=performance.now(),walkEnd=0,duration=0,previous=score(),last=-100;
     const clamp=t=>Math.max(0,Math.min(1,t));
-    let distance=previous*4,from=distance;
+    const follow=d=>d-290*(1-Math.exp(-d/400));
+    let tracking=null,distance=previous*4,from=distance;
     function paint(t){
       if(!canvas.isConnected)return;
       requestAnimationFrame(paint);
       if(t-last<32)return;
       last=t;
       const next=score();
-      if(next!==previous){
+      if(next!==previous && next>previous){
         from=distance;
         duration=Math.max(600,Math.min(3000,Math.abs(next*4-distance)*7.5));
         walkEnd=t+duration;
       }
+      if(next<previous){walkEnd=0;from=next*4}
       previous=next;
-      const walking=t<walkEnd && !reduced.matches;
+      let walking=t<walkEnd && !reduced.matches;
       const elapsed=duration-(walkEnd-t);
-      const strength=walking?Math.min(1,elapsed/130,(walkEnd-t)/150):0;
+      let strength=walking?Math.min(1,elapsed/130,(walkEnd-t)/150):0;
       distance=from+(next*4-from)*(walking?clamp(elapsed/duration):1);
+      const trip=journeys.get(canvas);
+      tracking=null;
+      if(trip&&!reduced.matches){
+        const p=trip.run;
+        distance=trip.steps*4;
+        // Pull ahead of the tracking camera, then let it catch up gently.
+        strength=Math.min(1,p*12,(1-p)*12);
+        const origin=distance-trip.points*4*p;
+        const a=follow(origin),b=follow(origin+trip.points*4);
+        tracking=a+(b-a)*p*p;
+        walking=strength>0;
+        walkEnd=0;
+      }
       const phase=Math.PI-distance*Math.PI/31;
       const breath=reduced.matches?0:(1-Math.cos((t-start)*Math.PI/1600))*1.65;
       const bob=Math.round(strength*4*Math.abs(Math.sin(phase)));
