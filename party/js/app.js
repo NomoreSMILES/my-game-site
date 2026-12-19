@@ -1,4 +1,6 @@
-import {createFinal,advance} from '../finale.js?v=5';
+import {createFinal,advance} from '../finale.js?v=6';
+import {mountArtist} from './artist.js?v=2';
+let stopArtist=null;
 import {mountScene} from '../closet.js?v=4';
 import {tiers,badge} from '../relics.js?v=4';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
@@ -101,13 +103,15 @@ function validateBank(b) {
     throw Error('Two rounds required.');
   b.forEach((r, ri) => {
     if (r.categories?.length !== 5)
-      throw Error('Five categories per round required.');
+      throw Error('Round '+(ri+1)+' needs five categories. Found '+(r.categories?.length??0)+'.');
     r.categories.forEach(c => {
       if (typeof c.name !== 'string' || !c.name.trim() || c.clues?.length !== 5)
         throw Error('Each category needs a name and five clues.');
       c.clues.forEach((q, i) => {
         if (q.value !== (ri * 5 + i + 1) * 200 || typeof q.prompt !== 'string' || typeof q.answer !== 'string')
-          throw Error('Invalid clue or dollar value.');
+          throw Error('Check '+c.name+' in Round '+(ri+1)+', clue '+(i+1)+'. Expected $'+((ri*5+i+1)*200)+' and text for prompt and answer.');
+        if(q.artist!==undefined && (typeof q.artist!=='boolean'||(q.artist&&(q.arcade||q.media||!q.answer.trim()))))
+          throw Error('Check '+c.name+' drawing clue '+(i+1)+'. Use artist: true, a private answer and no media or arcade.');
         if (q.arcade) {
 
     gameUrl(q.arcade.url);
@@ -413,6 +417,7 @@ async function choose(key) {
         value: q.value,
         prompt: q.prompt,
         revealed: false,
+        ...(q.artist ? { artId: crypto.randomUUID() } : {}),
         ...(q.media ? { media: q.media } : {})
       };
       s.screen = 'clue';
@@ -1034,6 +1039,7 @@ function watchRoom() {
   rr = ref(db, `rooms/${room}`);
   onValue(rr, s => {
     state = s.val();
+    if(stopArtist){stopArtist();stopArtist=null;app.replaceChildren()}
     if(state?.screen==='arcade'&&state.challenge?.key==='final'&&state.challenge.hostJudged){
       if(!liveFinal){
         if(mode==='join' && frame)clearGame();
@@ -1043,6 +1049,15 @@ function watchRoom() {
       return;
     }
     if(liveFinal){liveFinal.reset();liveFinal=null;app.innerHTML='';currentChallenge='';}
+    if(state?.screen==='clue' && state.clue?.artId){
+      if(mode==='join' && frame)clearGame();
+      const [r,col,i]=state.clue.key.split('-').map(Number);
+      const local=mode==='host'?bank[r]?.categories[col]?.clues[i]:null;
+      const word=local?.artist?local.answer:null;
+      stopArtist=mountArtist({app,mode,uid:user.uid,room,state,word,now,
+        button,finishClue,db,ref,set,onValue,runTransaction});
+      return;
+    }
     if (!state) {
       app.innerHTML = '<p>Room not found.</p>';
       return;
@@ -1069,6 +1084,27 @@ function hostSetup() {
     }
     el('setup').innerHTML = '<h2>Create a room</h2><label>Team names (comma separated)<input id="names" value="Team Santa, Team Grinch, Team Snowman"></label><div id="create"></div><h2>Question editor</h2><p>Edit JSON or copy it to save a backup. Only the host browser stores the answers.</p><textarea id="bank"></textarea><div id="bank-actions" class="row"></div>';
     el('bank').value = JSON.stringify(bank, null, 2);
+    const picker=document.createElement('input');
+    picker.type='file';
+    picker.accept='.json,application/json';
+    picker.onchange=async()=>{
+      const file=picker.files[0];
+      if(!file)return;
+      try{
+        const incoming=validateBank(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));
+        if(!confirm('Load '+file.name+' into the editor? This replaces the displayed text. Save bank to keep it in this browser.'))return;
+        el('bank').value=JSON.stringify(incoming,null,2);
+        el('bank').focus();
+      }catch(e){alert('Question file was not loaded. '+e.message)}
+      finally{picker.value=''}
+    };
+    el('bank-actions').append(button('Import questions',()=>picker.click()),button('Download backup',()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([el('bank').value],{type:'application/json'}));
+      a.download='Party-backup-'+Date.now()+'.json';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    }));
     el('bank-actions').append(button('Save bank', () => {
       bank = validateBank(JSON.parse(el('bank').value));
       localStorage.setItem('party-bank', JSON.stringify(bank));
