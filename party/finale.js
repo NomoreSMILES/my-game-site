@@ -1,6 +1,6 @@
 import {mountScene} from './closet.js?v=5';
 import {tiers,badge} from './relics.js?v=5';
-import {FRIENDILLION_QUESTIONS as bank,answerDepth,normalizeAnswer} from './friendillion-questions.js?v=5';
+import {FRIENDILLION_QUESTIONS as bank,answerDepth} from './friendillion-questions.js?v=5';
 
 const values=tiers.map(t=>t[0]);
 const score=(c,id)=>c.totals?.[id]||0;
@@ -8,23 +8,8 @@ const seated=c=>Object.keys(c.seats||{});
 const approve=(q,a)=>answerDepth(q,a)||null;
 const key=c=>'q'+(c.index||0);
 const timed=c=>c.phase==='answer';
-export function suggest(q,input){
-  const a=normalizeAnswer(input);
-  if(a.length<3)return null;
-  let best=null;
-  for(const [points,...list] of q.answers)for(const name of list){
-    const b=normalizeAnswer(name);
-    if(Math.abs(a.length-b.length)>2)continue;
-    const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i?j?0:i:j));
-    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
-      d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+Number(a[i-1]!==b[j-1]));
-      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
-    }
-    const cost=d[a.length][b.length];
-    if(cost<=(b.length>=7?2:1)&&(!best||cost<best.cost))best={name,points,cost};
-  }
-  return best;
-}
+import {suggest,attachSuggestion} from './suggestions.js';
+export {suggest};
 // Mutations execute against the latest room snapshot. Stale actions abort.
 export function advance(s,expected,action,now,data={}){
   const c=s?.challenge;
@@ -177,6 +162,7 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
          if(c.phase==='lobby')box.append('Ready. Watch the TV for the countdown.');
          else if(timed(c)&&answers!==null&&typeof answers!=='string'){
            box.insertAdjacentHTML('beforeend','<form><input id="guess" maxlength="60" aria-label="Team answer" placeholder="Type one answer" autocomplete="off" required><button id="lock">Lock in</button></form>');
+           attachSuggestion(el('guess'),()=>q);
            box.querySelector('form').onsubmit=async e=>{
              e.preventDefault();const v=el('guess').value.trim();
              if(!v||pending||!online()||now()<c.startAt||now()>=c.endAt)return;
@@ -204,7 +190,7 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
    text('ftimer',!online()?'Reconnecting…':timed(c)?(waiting?'Starts in ':'')+Math.max(0,remaining)+'s':
       ({review:'Judging',reveal:'Results',lobby:'Friendillion',complete:'Final'})[c.phase]);
    const lock=el('lock');
-   if(lock){lock.disabled=pending||waiting||remaining<=0||!online();el('guess').disabled=lock.disabled}
+   if(lock){lock.disabled=pending||waiting||remaining<=0||!online();el('guess').disabled=lock.disabled;const hint=el('phone').querySelector('[aria-live]');if(hint)hint.hidden=lock.disabled}
    if(mode==='host'&&timed(c)&&t>=c.endAt&&!closing&&online()){
      closing=true;act(c,'close').catch(e=>{text('ftimer',e.message);setTimeout(()=>closing=false,2000)});
    }

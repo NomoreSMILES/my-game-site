@@ -1,3 +1,4 @@
+import {attachSuggestion} from './suggestions.js';
 import {mountScene} from './closet.js?v=4';
 import {badge,tiers} from './relics.js?v=4';
 import { FRIENDILLION_QUESTIONS as questions, answerDepth, getFriendillionRound } from './friendillion-questions.js?v=4';
@@ -13,6 +14,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const answer = $('answer'), submit = $('submit');
 let phase = 'lobby', active = false, start = 0, end = 0, offset = 0;
 let challengeId = '', team = '', depth = 0, visualDepth = 0, round = -2, submitted = {};
+const clearHint=attachSuggestion(answer,()=>questions[round]);
 let lastToast = 0, soundOn = false, audio = null, lastTime = performance.now();
 const clockNow = () => Date.now() + offset;
 const send = message => { if (inParty) parent.postMessage(message, partyOrigin); };
@@ -92,7 +94,7 @@ function updateUI() {
   const valid=next>=0&&next<questions.length;
   const ended=next===questions.length;
   if (round!==next) {
-    round=next;answer.value='';answer.blur();
+    clearHint();round=next;answer.value='';answer.blur();
     $('toast').classList.remove('show');
     if (valid) {
       $('step').textContent=`QUESTION ${next+1} / ${questions.length}`;
@@ -112,7 +114,7 @@ function updateUI() {
     }
   }
   const canSubmit=valid&&active&&!submitted[next];
-  answer.disabled=!canSubmit;submit.disabled=!canSubmit;
+  if(!canSubmit)clearHint();answer.disabled=!canSubmit;submit.disabled=!canSubmit;
   if (valid) {
     const duration=(end-start)/questions.length;
     const remaining=Math.max(0,start+(next+1)*duration-now);
