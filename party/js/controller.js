@@ -1,4 +1,5 @@
-import {installGeo,geoEditor,validateGeo,geoChallenge,advanceGeo,createGeo} from './atlas.js?v=world1';
+import {premiere,preload,poster,enableMusic,soundButton,lengthMs} from './premiere.js?v=curtain1';
+import {installGeo,geoEditor,validateGeo,geoChallenge,advanceGeo,createGeo} from './atlas.js?v=curtain1';
 import {joinCard} from './join-card.js';
 import {createFinal,advance} from '../finale.js?v=timer10';
 import {deck,deckControls} from '../expedition.js?v=timer10';
@@ -325,6 +326,7 @@ function renderDisplay() {
   }
   let inner = state.screen === 'clue' && state.clue ? renderClue(state.clue) : state.screen === 'arcade' && state.challenge ? challengeView() : board();
   app.innerHTML = `<h1>More Smiles Jeopardy</h1><p>Round ${(state.round || 0) + 1} · Room ${esc(room)}</p>${inner}${scores()}`;
+  if(state.screen==='board'&&!state.used?.final)soundButton(app);
   tick();
 }
 
@@ -445,7 +447,22 @@ async function choose(key) {
   });
 }
 
+let filmId='',stopFilm;
+function syncOpening(c){
+  if(!c?.introAt||c.phase!=='lobby'||c.key!=='final'||now()-c.introAt>=lengthMs){
+    stopFilm?.();stopFilm=null;filmId='';return;
+  }
+  if(filmId===c.id)return;
+  stopFilm?.();filmId=c.id;
+  stopFilm=premiere({at:c.introAt,now,music:mode==='display',
+    skip:mode==='host'?()=>runTransaction(rr,s=>{
+      if(s?.challenge?.id!==c.id||s.challenge.phase!=='lobby')return;
+      delete s.challenge.introAt;
+      return s;
+    }):null});
+}
 async function openFinal() {
+  const introAt=now()+500;
   const count=deck().length;
   const challengeId = crypto.randomUUID();
   await runTransaction(rr, s => {
@@ -458,7 +475,7 @@ async function openFinal() {
     delete s.showJoin;
     s.challenge = {
       id: challengeId,
-      key: 'final', hostJudged:true, index:0,
+      introAt, key: 'final', hostJudged:true, index:0,
       title: 'FINAL JEOPARDY · FRIENDILLION',
       value: 5000,
       url: gameUrl('friendillion.html').href,
@@ -1063,6 +1080,8 @@ function watchRoom() {
   rr = ref(db, `rooms/${room}`);
   onValue(rr, s => {
     state = s.val();
+    if(state?.screen==='board')preload();
+    syncOpening(state?.screen==='arcade'?state.challenge:null);
     if(stopArtist){stopArtist();stopArtist=null;app.replaceChildren()}
     if(state?.screen==='arcade'&&state.challenge?.kind==='geo'){
       if(liveFinal){liveFinal.reset();liveFinal=null;}
@@ -1116,7 +1135,7 @@ function hostSetup() {
       watchRoom();
       return;
     }
-    el('setup').innerHTML = '<h2>Create a room</h2><label>Team names (comma separated)<input id="names" value="Team Santa, Team Grinch, Team Snowman"></label><div id="create"></div><p>After creating a room, select <strong>Show QR on both screens</strong> above the board.</p><h2>Question editor</h2><p>Edit JSON or copy it to save a backup. Only the host browser stores the answers.</p><textarea id="bank"></textarea><div id="bank-actions" class="row"></div>';
+    el('setup').innerHTML = '<h2>Create a room</h2><label>Team names (comma separated)<input id="names" value="Team Santa, Team Grinch, Team Snowman"></label><div id="create"></div><p><a href="?mode=premiere" target="_blank" rel="noopener">Preview Final Jeopardy opening</a> &middot; Click Enable finale sound on the TV board before playing.</p><p>After creating a room, select <strong>Show QR on both screens</strong> above the board.</p><h2>Question editor</h2><p>Edit JSON or copy it to save a backup. Only the host browser stores the answers.</p><textarea id="bank"></textarea><div id="bank-actions" class="row"></div>';
     el('bank').value = JSON.stringify(bank, null, 2);
     const refreshGeo=geoEditor(el('bank'),button,validateBank);
     const extras=document.createElement('section');
@@ -1180,7 +1199,17 @@ function hostSetup() {
   }
 }
 document.body.dataset.page = mode;
-if (mode === 'home') {
+if(mode==='premiere'){
+  status.textContent='Private preview';
+  app.innerHTML='<h1>Final Jeopardy</h1><p>Preview only. This will not open a room or change scores.</p>';
+  preload();
+  app.append(button('Play opening',async()=>{
+    try{await enableMusic()}catch{}
+    let stop;
+    stop=premiere({at:now()+250,now,music:true,skip:()=>stop()});
+  }));
+}
+else if (mode === 'home') {
   status.textContent = 'Party menu';
   app.innerHTML = `<section class="hero">
     <div>
@@ -1191,10 +1220,11 @@ if (mode === 'home') {
       <div id="menu" class="row"></div>
     </div>
     <div class="feature">
-      <img src="closet.png" width="1672" alt="Friendillion — The Closet">
+      <canvas id="door-art" aria-label="A mysterious closet door"></canvas>
       <a class="button" href="${esc(url('host',''))}">Host a game / Edit questions</a>
     </div>
   </section>`;
+  poster(el('door-art'));
   el('code').addEventListener('keydown',e=>{if(e.key==='Enter')el('menu').firstElementChild.click()});
   for (const [m, t] of [['join', 'Join as player'], ['display', 'Open TV display'], ['host', 'Resume hosting']])
     el('menu').append(button(t, () => {

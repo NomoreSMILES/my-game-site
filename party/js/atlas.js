@@ -1,13 +1,18 @@
 // Use the existing private single-entry path. "tile" always identifies the actual board square.
-const destinations=[
+const previous=[
  ['Paris, France',48.8566,2.3522,'1502602898657-3e91760cbb34'],
  ['San Francisco, USA',37.7749,-122.4194,'1501594907352-04cda38ebc29'],
  ['New York City, USA',40.7128,-74.006,'1485871981521-5b1fd3805eee'],
  ['Sydney, Australia',-33.8688,151.2093,'1506973035872-a4ec16b8e8d9'],
  ['Tokyo, Japan',35.6762,139.6503,'1540959733332-eab4deabeeaf']
 ];
-function pack(round){
- return {name:'Where in the World?',clues:destinations.map(([answer,latitude,longitude,id],i)=>({
+const destinations=[
+ previous[1],previous[3],previous[4],
+ ['Amsterdam, Netherlands',52.3676,4.9041,'1534351590666-13e3e96b5017'],
+ ['Porto, Portugal',41.1579,-8.6291,'1555881400-74d7acaacd8b']
+];
+function pack(round,list=destinations){
+ return {name:'Where in the World?',clues:list.map(([answer,latitude,longitude,id],i)=>({
    value:200*(round*5+i+1),prompt:'Drop a pin as close as possible to the city center.',answer,
    geography:{latitude,longitude,seconds:45,image:'https://images.unsplash.com/photo-'+id+'?auto=format&fit=crop&w=1440&q=82'}
  }))};
@@ -23,6 +28,13 @@ export function validateGeo(q){
 export function installGeo(b){
  const world=b.flatMap(r=>r.categories).some(c=>/^where in the world\??$/i.test(c.name)||c.clues.some(q=>q.geography));
  b.forEach((r,ri)=>r.categories.forEach((c,i)=>{
+   // Only migrate an intact first edition pack. Preserve custom prompts, timers and photos.
+   if(c.name==='Where in the World?'&&c.clues.every((q,j)=>{
+     const old=pack(ri,previous).clues[j],g=q.geography;
+     return g&&q.prompt===old.prompt&&q.answer===old.answer&&q.value===old.value&&
+       Object.keys(q).length===4&&Object.keys(g).length===4&&
+       Object.entries(old.geography).every(([k,v])=>g[k]===v);
+   })){r.categories[i]=pack(ri);return;}
    const plain=c.clues.every(q=>Object.keys(q).every(k=>['value','prompt','answer'].includes(k)));
    if(!plain)return;
    if(!world&&!ri&&i===3&&c.name==='Random Trivia'&&c.clues.every((q,j)=>j?
