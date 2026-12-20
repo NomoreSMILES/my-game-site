@@ -1,4 +1,4 @@
-import {mountScene,journeys} from '../closet.js?v=8';
+import {mountScene,journeys} from '../closet.js?v=stride1';
 
 export const lengthMs=12900;
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -237,7 +237,7 @@ export function premiere({at,now,skip,finish,music=false}){
   if(app)app.inert=true;
   document.body.append(layer);
   const g=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const trip={steps:0,points:140,run:0};
+  const trip={steps:0,points:140,run:0,opening:true};
   if(!reduced){journeys.set(scene,trip);mountScene(scene,()=>0);}
   let frame,stopMusic,done=false,last=-100;
   function cancel(){
@@ -257,7 +257,8 @@ export function premiere({at,now,skip,finish,music=false}){
     const ratio=layer.clientWidth/Math.max(1,layer.clientHeight);
     const w=Math.round(Math.max(320,Math.min(1600,900*ratio)));
     if(w!==canvas.width||canvas.height!==900){canvas.width=w;canvas.height=900;}
-    const p=clamp((t-4.9)/4.22);
+    const u=clamp((t-4.9)/4.22);
+    const p=u<.1?u*u/.18:u>.9?1-(1-u)**2/.18:(u-.05)/.9;
     trip.run=p;trip.steps=trip.points*p;
     paint(g,w,900,t,reduced?(art.naturalWidth?art:null):scene,reduced);
   }

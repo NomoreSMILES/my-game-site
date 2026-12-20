@@ -1,11 +1,11 @@
-import {premiere,preload,poster,enableMusic,soundButton,lengthMs} from './premiere.js?v=curtain1';
+import {premiere,preload,poster,enableMusic,soundButton,lengthMs} from './premiere.js?v=stride1';
 import {installGeo,geoEditor,validateGeo,geoChallenge,advanceGeo,createGeo} from './atlas.js?v=curtain1';
 import {joinCard} from './join-card.js';
-import {createFinal,advance} from '../finale.js?v=timer10';
+import {createFinal,advance} from '../finale.js?v=stride1';
 import {deck,deckControls} from '../expedition.js?v=timer10';
 import {mountArtist} from './artist.js?v=world1';
 let stopArtist=null;
-import {mountScene} from '../closet.js?v=4';
+import {mountScene} from '../closet.js?v=stride1';
 import {tiers,badge} from '../relics.js?v=noodles11';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
