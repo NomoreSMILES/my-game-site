@@ -1,5 +1,5 @@
 import {joinCard} from './join-card.js';
-import {createFinal,advance} from '../finale.js?v=7';
+import {createFinal,advance} from '../finale.js?v=walk9';
 import {deck,deckControls} from '../expedition.js?v=7';
 import {mountArtist} from './artist.js?v=2';
 let stopArtist=null;
