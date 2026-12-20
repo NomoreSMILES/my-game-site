@@ -1,9 +1,9 @@
-import {mountScene} from './closet.js?v=8';
+import {mountScene} from './closet.js?v=stride1';
 import {tiers,badge} from './relics.js?v=noodles11';
 import {FRIENDILLION_QUESTIONS as bank} from './friendillion-questions.js?v=5';
 
 import {deck,match} from './expedition.js?v=timer10';
-import {drop,revealTime,stopDrop} from './descent.js?v=noodles11';
+import {drop,revealTime,stopDrop} from './descent.js?v=stride1';
 const values=tiers.map(t=>t[0]);
 const score=(c,id)=>c.totals?.[id]||0;
 const seated=c=>Object.keys(c.seats||{});

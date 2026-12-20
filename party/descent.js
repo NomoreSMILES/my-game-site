@@ -1,4 +1,4 @@
-import {journeys} from './closet.js?v=8';
+import {journeys} from './closet.js?v=stride1';
 import {tiers,art} from './relics.js?v=noodles11';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>(x=clamp(x),x*x*(3-2*x));

@@ -1,7 +1,7 @@
-import {drop,stopDrop} from './descent.js?v=noodles11';
+import {drop,stopDrop} from './descent.js?v=stride1';
 import {deck,match,deckControls} from './expedition.js?v=timer10';
 import {attachSuggestion} from './suggestions.js';
-import {mountScene} from './closet.js?v=8';
+import {mountScene} from './closet.js?v=stride1';
 import {badge,tiers} from './relics.js?v=noodles11';
 import { FRIENDILLION_QUESTIONS as standard, getFriendillionRound } from './friendillion-questions.js?v=4';
 
@@ -13,7 +13,7 @@ const embedded = window.parent !== window;
 const partyOrigin = new URLSearchParams(location.search).get('partyOrigin');
 const inParty = embedded && partyOrigin === location.origin;
 let questions=inParty?standard:deck();
-let previewSteps=0;
+let previewSteps=0,previewCount=0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const answer = $('answer'), submit = $('submit');
 let phase = 'lobby', active = false, start = 0, end = 0, offset = 0;
@@ -63,7 +63,7 @@ if (!inParty) {
     b.style.cssText='margin:4px;background:#171329;color:'+hue+';border:1px solid '+hue;
     b.onclick=()=>{
       canvas.scrollIntoView({block:'center'});
-      drop(canvas,{points,answer:['No answer','Spaghetti','Ravioli','Fusilli','Orecchiette','Rotini'][tiers.findIndex(a=>a[0]===points)]},previewSteps+=points);
+      drop(canvas,{points,answer:['No answer','Spaghetti','Ravioli','Fusilli','Orecchiette','Rotini'][tiers.findIndex(a=>a[0]===points)]},previewSteps+=points,0,n=>{previewCount=n});
       playChime(points);
     };
     preview.append(b);
@@ -151,9 +151,10 @@ function updateUI() {
     $('clock').textContent=start&&now<start?String(Math.ceil((start-now)/1000)):'WAIT';
     $('progress').style.width='100%';$('phase').textContent=start&&now<start?'Get ready':inParty?'Waiting for host':'Practice mode';
   }
-  $('depth').innerHTML=`${depth} <span>steps</span>`;
-  $('zone').textContent=depth<34?'THE BEDROOM':depth<100?'CLOSET ENTRANCE':depth<185?'THE FORGOTTEN RACK':depth<275?'VIOLET TUNNELS':'THE HIDDEN VAULT';
-  $('scene-caption').textContent=depth<34?'The bedroom hides a doorway where there should be a wall.':depth<100?'The closet is much bigger on the inside.':depth<185?'Forgotten objects line the violet stone.':depth<275?'The torch is your only guide now.':'You found the impossible depths of the closet.';
+  const visibleSteps=phase==='lobby'&&previewSteps?previewCount:depth;
+  $('depth').innerHTML=`${visibleSteps} <span>steps</span>`;
+  $('zone').textContent=visibleSteps<34?'THE BEDROOM':visibleSteps<100?'CLOSET ENTRANCE':visibleSteps<185?'THE FORGOTTEN RACK':visibleSteps<275?'VIOLET TUNNELS':'THE HIDDEN VAULT';
+  $('scene-caption').textContent=visibleSteps<34?'The bedroom hides a doorway where there should be a wall.':visibleSteps<100?'The closet is much bigger on the inside.':visibleSteps<185?'Forgotten objects line the violet stone.':visibleSteps<275?'The torch is your only guide now.':'You found the impossible depths of the closet.';
 }
 
 $('answer-form').addEventListener('submit', event => {
