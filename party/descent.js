@@ -1,5 +1,5 @@
 import {journeys} from './closet.js?v=8';
-import {tiers,art} from './relics.js?v=7';
+import {tiers,art} from './relics.js?v=noodles11';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>(x=clamp(x),x*x*(3-2*x));
 const durations=[1550,2000,2550,3300,4050,4950];
@@ -88,7 +88,11 @@ export function drop(scene,{points,answer},total,elapsed=0,onCount=()=>{}){
     }));
     g.restore();
     g.fillStyle=hue;g.fillRect(290,299,926*run,4);
-    label(land>.45?name.toUpperCase():k?'INTO THE CLOSET':'DOOR CLOSED',96,74,hue);
+    if(land>.45&&points===100){
+      const [first,second]=name.toUpperCase().split(', ');
+      label(first+',',55,51,hue);
+      label(second,111,59,hue);
+    }else label(land>.45?name.toUpperCase():k?'INTO THE CLOSET':'DOOR CLOSED',96,74,hue);
     lines.forEach((v,i)=>label(v,lines.length===1?183:171-(lines.length-1)*19+38*i,lines.length===1?54:37,'#fff7ee'));
     label('+'+Math.round(points*run)+' STEPS',276,49,hue);
   }

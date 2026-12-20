@@ -1,9 +1,9 @@
 import {mountScene} from './closet.js?v=8';
-import {tiers,badge} from './relics.js?v=5';
+import {tiers,badge} from './relics.js?v=noodles11';
 import {FRIENDILLION_QUESTIONS as bank} from './friendillion-questions.js?v=5';
 
-import {deck,match} from './expedition.js?v=7';
-import {drop,revealTime,stopDrop} from './descent.js?v=7';
+import {deck,match} from './expedition.js?v=timer10';
+import {drop,revealTime,stopDrop} from './descent.js?v=noodles11';
 const values=tiers.map(t=>t[0]);
 const score=(c,id)=>c.totals?.[id]||0;
 const seated=c=>Object.keys(c.seats||{});
@@ -12,6 +12,15 @@ const key=c=>'q'+(c.index||0);
 const timed=c=>c.phase==='answer';
 import {suggest,attachSuggestion} from './suggestions.js';
 export {suggest};
+const questionIndex=c=>c.order?.[c.index]??c.index??0;
+export function shuffledOrder(count){
+  const order=Array.from({length:count},(_,i)=>i);
+  for(let i=count-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  return order;
+}
 // Mutations execute against the latest room snapshot. Stale actions abort.
 export function advance(s,expected,action,now,data={}){
   const c=s?.challenge;
@@ -24,6 +33,20 @@ export function advance(s,expected,action,now,data={}){
     case 'release':
       if(c.phase!=='lobby'||c.seats?.[data.id]!==data.uid)return;
       delete c.seats[data.id];break;
+    case 'shuffle':{
+      if(c.phase!=='lobby')return;
+      const n=c.count||bank.length,order=data.order;
+      if(order===null)delete c.order;
+      else{
+        if(!Array.isArray(order)||order.length!==n||new Set(order).size!==n||
+          order.some(i=>!Number.isInteger(i)||i<0||i>=n))return;
+        c.order=order.slice();
+      }
+      break;
+    }
+    case 'extend':
+      if(!timed(c)||now>=c.endAt||expected.endAt!==c.endAt||![10,30].includes(data.seconds))return;
+      c.endAt+=data.seconds*1000;break;
     case 'start':
       if(c.phase!=='lobby'||ids.length!==Object.keys(s.teams).length)return;
       c.index=0;c.totals=Object.fromEntries(ids.map(id=>[id,0]));
@@ -55,7 +78,7 @@ export function advance(s,expected,action,now,data={}){
   return s;
 }
 function begin(c,now){
- const current=deck()[c.index];
+ const current=deck()[questionIndex(c)];
  if(!current)throw Error('Restore your Friendillion file before continuing.');
  c.prompt=current.prompt;delete c.revealedAt;
  c.roundKey=key(c);
@@ -123,7 +146,8 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
    if(state?.challenge?.id!==s.challenge.id){clearScenes();layout=''}
    state=s;
    const questions=mode==='host'?deck():bank;
-   const c=s.challenge,ids=Object.keys(s.teams),q=questions[c.index||0]||{prompt:c.prompt,answers:[]};
+   const c=s.challenge,ids=Object.keys(s.teams),qi=questionIndex(c),q=questions[qi]||{prompt:c.prompt,answers:[]};
+   if(timed(c)&&c.endAt>now())closing=false;
    const mine=ids.find(id=>c.seats?.[id]===user.uid);
    const watchPath=mode==='host'&&['answer','review'].includes(c.phase)?c.id+'/'+key(c):
      mode==='join'&&mine&&timed(c)?c.id+'/'+key(c)+'/'+mine:'';
@@ -155,6 +179,23 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
      });
    }else if(mode==='host'){
      app.innerHTML='<p>Host · Room '+esc(room)+' · <a target="_blank" rel="noopener" href="?mode=display&amp;room='+encodeURIComponent(room)+'">Open TV</a></p>'+banner+'<section id="cards"></section><div class="f-actions" id="actions"></div>';
+     if(c.phase==='lobby'||timed(c)){
+       const options=document.createElement('div');
+       options.className='f-actions';
+       options.style.alignItems='center';
+       el('cards').before(options);
+       if(c.phase==='lobby'){
+         const mix=()=>act(c,'shuffle',{order:shuffledOrder(c.count||bank.length)});
+         options.append(button(c.order?'Shuffle again':'Shuffle questions',mix));
+         if(c.order)options.append(button('Restore original order',()=>act(c,'shuffle',{order:null})));
+         options.append(c.order?'Shuffled · each question once':'Original order');
+       }else{
+         for(const seconds of [10,30]){
+           options.append(button('+'+seconds+' seconds',()=>act(c,'extend',{seconds})));
+         }
+         options.append('This question only · '+Math.round((c.endAt-c.startAt)/1000)+'s total');
+       }
+     }
      let ready=answers!==null&&!failed;
      for(const id of ids){
        const card=document.createElement('article');el('cards').append(card);
@@ -186,9 +227,9 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
        }
      }
      const add=(label,a,d={},disabled=false)=>el('actions').append(button(label,()=>act(c,a,d),disabled));
-     if(c.phase==='review'&&c.index>=bank.length){
+     if(c.phase==='review'&&qi>=bank.length){
        const note=document.createElement('p');
-       note.textContent=!questions[c.index]?'Private file missing. Judge by hand.':['Accept either order. Judge new pairs by sound and originality.','Accept familiar nicknames for places.','Judge each item manually. No items were preset.','Use +100 for a real person you did not know.','Accept course abbreviations.','Check the hall letter.','Recognizable fragments count.'][c.index-bank.length];
+       note.textContent=!questions[qi]?'Private file missing. Judge by hand.':['Accept either order. Judge new pairs by sound and originality.','Accept familiar nicknames for places.','Accept other Christmas movies by choosing a tier.','Use +100 for a real person you did not know.','Accept course abbreviations.','Check the hall letter.','Recognizable fragments count.'][qi-bank.length];
        el('actions').before(note);
      }
      if(c.phase==='lobby'){add('Start Friendillion','start',{},seated(c).length!==ids.length);add('Cancel','cancel')}
@@ -229,9 +270,10 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
            attachSuggestion(el('guess'),()=>q);
            box.querySelector('form').onsubmit=async e=>{
              e.preventDefault();const v=el('guess').value.trim();
-             if(!v||pending||!online()||now()<c.startAt||now()>=c.endAt)return;
+             const live=state.challenge;
+             if(!v||pending||!online()||!timed(live)||live.index!==c.index||live.id!==c.id||now()<live.startAt||now()>=live.endAt)return;
              pending=true;tick();
-             try{await submit(c,mine,v)}catch(err){alert('Could not lock answer. '+err.message)}
+             try{await submit(live,mine,v)}catch(err){alert('Could not lock answer. '+err.message)}
              finally{pending=false;tick()}
            };
          }else if(c.results?.[mine]){
@@ -249,7 +291,7 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
    if(!state)return;
    const c=state.challenge,t=now();
    const waiting=t<c.startAt;
-   if(timed(c))text('ftitle',waiting?'Get ready…':(c.prompt||bank[c.index]?.prompt));
+   if(timed(c))text('ftitle',waiting?'Get ready…':(c.prompt||bank[questionIndex(c)]?.prompt));
    const remaining=Math.ceil(((waiting?c.startAt:c.endAt)-t)/1000);
    text('ftimer',!online()?'Reconnecting…':timed(c)?(waiting?'Starts in ':'')+Math.max(0,remaining)+'s':
       ({review:'Judging',reveal:'Results',lobby:'Friendillion',complete:'Final'})[c.phase]);

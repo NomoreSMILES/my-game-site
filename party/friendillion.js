@@ -1,8 +1,8 @@
-import {drop,stopDrop} from './descent.js?v=7';
-import {deck,match,deckControls} from './expedition.js?v=7';
+import {drop,stopDrop} from './descent.js?v=noodles11';
+import {deck,match,deckControls} from './expedition.js?v=timer10';
 import {attachSuggestion} from './suggestions.js';
 import {mountScene} from './closet.js?v=8';
-import {badge,tiers} from './relics.js?v=4';
+import {badge,tiers} from './relics.js?v=noodles11';
 import { FRIENDILLION_QUESTIONS as standard, getFriendillionRound } from './friendillion-questions.js?v=4';
 
 const $ = id => document.getElementById(id);

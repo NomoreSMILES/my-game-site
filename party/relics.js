@@ -107,7 +107,7 @@ export const tiers = [
  [25,'Off the Hanger','#75edbd','321e3c 894642 bd704d f5b876 fff3cb'],
  [50,'Lost Sock','#91acff','121c49 293aa2 4168d5 72bbff ffe070'],
  [75,'Forbidden Lore','#da9bff','2a144a 622582 984ace c385ff fff1aa'],
- [100,'Rotini Relic','#ffd365','441d35 8a3e2b d57729 ffbd38 fff6a4']
+ [100,'Astonishing, All the Noodles','#ffd365','441d35 8a3e2b d57729 ffbd38 fff6a4']
 ];
 export function badge(value){
  const i=tiers.findIndex(t=>t[0]===value);

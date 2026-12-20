@@ -10,3 +10,5 @@ body:has(.showcase){background:#100c25;color:#fff2d9}body:has(.showcase)>header,
 .standing:first-child{border-color:#ffd067}.standing>div{display:flex;justify-content:space-between;gap:8px;font-size:clamp(18px,2vw,40px);overflow-wrap:anywhere}.standing strong{white-space:nowrap}.standing .relic{font-size:clamp(12px,1.2vw,22px)}.standing .relic i{font-size:1.5px}
 @media(max-width:740px){.showcase .theatre{grid-template-columns:1fr}.standing{padding:8px}}
 .theatre #tvScene{display:block;image-rendering:auto;height:auto;border-radius:0}
+
+.relic>span{min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}.relic strong{flex:none;white-space:nowrap}.f-choices button,#previews button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
