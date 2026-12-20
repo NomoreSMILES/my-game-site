@@ -1,6 +1,6 @@
 // One drawing per clue. Only strokes travel through the ink listener.
 export function mountArtist({app,mode,uid,room,state,word,now,button,finishClue,
-  db,ref,set,onValue,runTransaction}){
+  db,ref,set,update,onValue,runTransaction}){
   const c=state.clue, host=mode==='host', mine=mode==='join'&&uid===c.artistUid;
   const path='rooms/'+room+'/clue', art='art/'+room+'/'+c.artId;
   const at=p=>ref(db,p);
@@ -21,10 +21,7 @@ export function mountArtist({app,mode,uid,room,state,word,now,button,finishClue,
     return fn(x);
   });
   if(!c.endAt&&!c.revealed){
-    if(mode==='join'&&!c.artistUid)actions.append(button('I am the artist',async()=>{
-      const result=await runTransaction(at(path+'/artistUid'),old=>old===null?uid:undefined,{applyLocally:false});
-      if(!result.committed)throw Error('Another phone has the brush.');
-    }));
+    if(mode==='join'&&!c.artistUid)actions.append(button('I am the artist',()=>set(at(path+'/artistUid'),uid)));
     if(host&&c.artistUid){
       actions.append(button('Release phone',()=>lobby(x=>({...x,artistUid:null}))),
         button('Start 45 seconds',async()=>{

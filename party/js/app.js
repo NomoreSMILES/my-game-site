@@ -1,16 +1,13 @@
-import {joinCard} from './join-card.js';
-import {createFinal,advance} from '../finale.js?v=timer10';
-import {deck,deckControls} from '../expedition.js?v=timer10';
-import {mountArtist} from './artist.js?v=2';
-let stopArtist=null;
 import {mountScene} from '../closet.js?v=4';
-import {tiers,badge} from '../relics.js?v=noodles11';
+import {tiers,badge} from '../relics.js?v=4';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getDatabase, ref, onValue, get, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import { getDatabase, ref, onValue, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 import { starterBank } from "./questions.js?v=arcade4";
 import { FRIENDILLION_QUESTIONS, getFriendillionRound } from "../friendillion-questions.js?v=4";
+import {mountArtist} from './artist.js?v=1';
+let stopArtist=null;
 const app = document.querySelector('#app'), status = document.querySelector('#status');
 const params = new URLSearchParams(location.search), mode = params.get('mode') || 'home';
 const room = (params.get('room') || '').toUpperCase();
@@ -105,15 +102,13 @@ function validateBank(b) {
     throw Error('Two rounds required.');
   b.forEach((r, ri) => {
     if (r.categories?.length !== 5)
-      throw Error('Round '+(ri+1)+' needs five categories. Found '+(r.categories?.length??0)+'.');
+      throw Error('Five categories per round required.');
     r.categories.forEach(c => {
       if (typeof c.name !== 'string' || !c.name.trim() || c.clues?.length !== 5)
         throw Error('Each category needs a name and five clues.');
       c.clues.forEach((q, i) => {
         if (q.value !== (ri * 5 + i + 1) * 200 || typeof q.prompt !== 'string' || typeof q.answer !== 'string')
-          throw Error('Check '+c.name+' in Round '+(ri+1)+', clue '+(i+1)+'. Expected $'+((ri*5+i+1)*200)+' and text for prompt and answer.');
-        if(q.artist!==undefined && (typeof q.artist!=='boolean'||(q.artist&&(q.arcade||q.media||!q.answer.trim()))))
-          throw Error('Check '+c.name+' drawing clue '+(i+1)+'. Use artist: true, a private answer and no media or arcade.');
+          throw Error('Invalid clue or dollar value.');
         if (q.arcade) {
 
     gameUrl(q.arcade.url);
@@ -317,12 +312,8 @@ function renderDisplay() {
     app.innerHTML = '<p>Waiting for room…</p>';
     return;
   }
-  if(state.screen==='board' && state.showJoin===true){
-    app.replaceChildren(joinCard(url('join'),room,true));
-    return;
-  }
   let inner = state.screen === 'clue' && state.clue ? renderClue(state.clue) : state.screen === 'arcade' && state.challenge ? challengeView() : board();
-  app.innerHTML = `<h1>More Smiles Jeopardy</h1><p>Round ${(state.round || 0) + 1} · Room ${esc(room)}</p>${inner}${scores()}`;
+  app.innerHTML = `<h1>🎄 MoreSmiles Jeopardy</h1><p>Round ${(state.round || 0) + 1} · Room ${esc(room)}</p>${inner}${scores()}`;
   tick();
 }
 
@@ -337,13 +328,6 @@ function renderHost() {
     state.round !== 1 ||
     !!state.used?.final));
   if (state.screen === 'board') {
-    const visible=state.showJoin===true;
-    nav.prepend(button(visible?'Hide QR on both screens':'Show QR on both screens',()=>runTransaction(rr,s=>{
-      if(!s||s.screen!=='board')return;
-      s.showJoin=!visible;
-      return s;
-    })));
-    if(visible)controls.before(joinCard(url('join'),room,false));
     controls.innerHTML = board();
     controls.querySelectorAll('[data-key]').forEach(b => b.onclick = async () => {
       try {
@@ -410,7 +394,6 @@ async function choose(key) {
   await runTransaction(rr, s => {
     if (!s || s.screen !== 'board' || s.round !== r || s.used?.[key])
       return;
-    delete s.showJoin;
     if (q.arcade) {
       s.challenge = {
         id: crypto.randomUUID(),
@@ -441,7 +424,6 @@ async function choose(key) {
 }
 
 async function openFinal() {
-  const count=deck().length;
   const challengeId = crypto.randomUUID();
   await runTransaction(rr, s => {
     if (!s ||
@@ -450,14 +432,13 @@ async function openFinal() {
       s.used?.final) {
       return;
     }
-    delete s.showJoin;
     s.challenge = {
       id: challengeId,
-      key: 'final', hostJudged:true, index:0,
+      key: 'final',
       title: 'FINAL JEOPARDY · FRIENDILLION',
       value: 5000,
       url: gameUrl('friendillion.html').href,
-      count,seconds: count*15,
+      seconds: 120,
       maxPlayersPerTeam: 1,
       phase: 'lobby'
     };
@@ -983,7 +964,6 @@ if (!result.committed) {
 let hostExpired = false;
 
 function tick() {
-  if (liveFinal) {liveFinal.tick();return;}
   const c = state?.challenge, clock = el('clock');
   if (clock && c) {
     const t = c.phase === 'lobby' ? 'READY' : c.phase === 'complete' ? 'FINAL' : now() < c.startAt ? 'Starts in ' + Math.ceil((c.startAt - now()) / 1000) : (() => {
@@ -1023,57 +1003,19 @@ function tick() {
     hostExpired = false;
 }
 
-let liveFinal=null;
-function makeFinal(){
-  return createFinal({
-    app, mode, user, room, now, esc, button, online:()=>connected,
-    change:async(expected,action,data)=>{
-      const result=await runTransaction(rr,s=>advance(s,expected,action,now(),data),{applyLocally:false});
-      if(!result.committed && action!=='close')throw Error('The round changed. Check the latest host screen.');
-    },
-    watch:(path,receive,fail)=>{
-      const location=ref(db,'finalAnswers/'+room+'/'+path);
-      if(mode==='host'&&state.challenge.phase==='review'){
-        let cancelled=false;
-        get(location).then(s=>{if(!cancelled)receive(s.val())}).catch(e=>{if(!cancelled)fail(e)});
-        return ()=>{cancelled=true};
-      }
-      return onValue(location,s=>receive(s.val()),fail);
-    },
-    submit:async(c,id,value)=>{
-      if(value===null){
-        const slot=ref(db,'rooms/'+room+'/challenge/seats/'+id);
-        const result=await runTransaction(slot,old=>old===null?user.uid:undefined,{applyLocally:false});
-        if(!result.committed)throw Error('That team already has a phone.');
-      }else{
-        await set(ref(db,'finalAnswers/'+room+'/'+c.id+'/q'+c.index+'/'+id),value);
-      }
-    }
-  });
-}
 function watchRoom() {
   rr = ref(db, `rooms/${room}`);
+  if(stopArtist){stopArtist();stopArtist=null;app.replaceChildren()}
+if(state?.screen==='clue' && state.clue?.artId){
+  if(mode==='join' && frame)clearGame();
+  const [r,col,i]=state.clue.key.split('-').map(Number);
+  const word=mode==='host'?bank[r]?.categories[col]?.clues[i]?.answer:null;
+  stopArtist=mountArtist({app,mode,uid:user.uid,room,state,word,now,
+    button,finishClue,db,ref,set,update,onValue,runTransaction});
+  return;
+}
   onValue(rr, s => {
     state = s.val();
-    if(stopArtist){stopArtist();stopArtist=null;app.replaceChildren()}
-    if(state?.screen==='arcade'&&state.challenge?.key==='final'&&state.challenge.hostJudged){
-      if(!liveFinal){
-        if(mode==='join' && frame)clearGame();
-        liveFinal=makeFinal();
-      }
-      liveFinal.render(state);
-      return;
-    }
-    if(liveFinal){liveFinal.reset();liveFinal=null;app.innerHTML='';currentChallenge='';}
-    if(state?.screen==='clue' && state.clue?.artId){
-      if(mode==='join' && frame)clearGame();
-      const [r,col,i]=state.clue.key.split('-').map(Number);
-      const local=mode==='host'?bank[r]?.categories[col]?.clues[i]:null;
-      const word=local?.artist?local.answer:null;
-      stopArtist=mountArtist({app,mode,uid:user.uid,room,state,word,now,
-        button,finishClue,db,ref,set,onValue,runTransaction});
-      return;
-    }
     if (!state) {
       app.innerHTML = '<p>Room not found.</p>';
       return;
@@ -1100,31 +1042,6 @@ function hostSetup() {
     }
     el('setup').innerHTML = '<h2>Create a room</h2><label>Team names (comma separated)<input id="names" value="Team Santa, Team Grinch, Team Snowman"></label><div id="create"></div><h2>Question editor</h2><p>Edit JSON or copy it to save a backup. Only the host browser stores the answers.</p><textarea id="bank"></textarea><div id="bank-actions" class="row"></div>';
     el('bank').value = JSON.stringify(bank, null, 2);
-    const extras=document.createElement('section');
-    extras.className='panel';
-    deckControls(extras);
-    el('setup').append(extras);
-    const picker=document.createElement('input');
-    picker.type='file';
-    picker.accept='.json,application/json';
-    picker.onchange=async()=>{
-      const file=picker.files[0];
-      if(!file)return;
-      try{
-        const incoming=validateBank(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));
-        if(!confirm('Load '+file.name+' into the editor? This replaces the displayed text. Save bank to keep it in this browser.'))return;
-        el('bank').value=JSON.stringify(incoming,null,2);
-        el('bank').focus();
-      }catch(e){alert('Question file was not loaded. '+e.message)}
-      finally{picker.value=''}
-    };
-    el('bank-actions').append(button('Import questions',()=>picker.click()),button('Download backup',()=>{
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([el('bank').value],{type:'application/json'}));
-      a.download='Party-backup-'+Date.now()+'.json';
-      a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-    }));
     el('bank-actions').append(button('Save bank', () => {
       bank = validateBank(JSON.parse(el('bank').value));
       localStorage.setItem('party-bank', JSON.stringify(bank));
@@ -1159,23 +1076,9 @@ function hostSetup() {
     }));
   }
 }
-document.body.dataset.page = mode;
 if (mode === 'home') {
   status.textContent = 'Party menu';
-  app.innerHTML = `<section class="hero">
-    <div>
-      <p class="eyebrow">More Smiles Party</p>
-      <h1>Join the <br><em>party.</em></h1>
-      <label for="code">Room code</label>
-      <input id="code" maxlength="8" placeholder="8 characters" autocapitalize="characters" autocomplete="off" spellcheck="false">
-      <div id="menu" class="row"></div>
-    </div>
-    <div class="feature">
-      <img src="closet.png" width="1672" alt="Friendillion — The Closet">
-      <a class="button" href="${esc(url('host',''))}">Host a game / Edit questions</a>
-    </div>
-  </section>`;
-  el('code').addEventListener('keydown',e=>{if(e.key==='Enter')el('menu').firstElementChild.click()});
+  app.innerHTML = `<h1>🎄 MoreSmiles Party</h1><div class="panel"><a href="${esc(url('host', ''))}">Host a game / question editor</a><label>Room code <input id="code" maxlength="8" autocomplete="off"></label><div id="menu" class="row"></div></div>`;
   for (const [m, t] of [['join', 'Join as player'], ['display', 'Open TV display'], ['host', 'Resume hosting']])
     el('menu').append(button(t, () => {
       const code = el('code').value.trim().toUpperCase();
