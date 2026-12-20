@@ -64,16 +64,63 @@ function begin(c,now){
 }
 export function createFinal({app,mode,user,room,now,esc,button,change,watch,submit,online}){
 
- let lastReveal='';
+ // Keep the same scene alive across answer, review and reveal DOM updates.
+ const scenes=new Map();
+ function clearScenes(){
+   for(const {canvas,wrap} of scenes.values()){stopDrop(canvas);wrap.remove()}
+   scenes.clear();
+ }
+ function teamScene(parent,id){
+   const c=state.challenge,total=score(c,id),result=c.results?.[id];
+   let view=scenes.get(id);
+   if(!view){
+     const wrap=document.createElement('div'),canvas=document.createElement('canvas');
+     wrap.style.cssText='position:relative;overflow:hidden;border-radius:10px;margin:8px 0 12px;background:#100d26';
+     canvas.style.cssText='display:block;width:100%;height:auto;margin:0';
+     canvas.setAttribute('aria-label',state.teams[id].name+' closet expedition');
+     wrap.append(canvas);
+     view={canvas,wrap,total,token:''};
+     scenes.set(id,view);
+     mountScene(canvas,()=>view.total);
+   }
+   const {wrap,canvas}=view;
+   if(wrap.parentElement!==parent)parent.querySelector('.f-team').after(wrap);
+   view.total=total;
+   const counter=parent.querySelector('.f-team strong');
+   view.counter=counter;
+   const key=c.id+'/'+c.index+'/'+c.phase;
+   if(view.token===key){
+     counter.textContent=(view.visible??total)+' steps';
+     return;
+   }
+   view.token=key;
+   stopDrop(canvas);
+   const count=n=>{
+     view.visible=n;
+     const label=n+' steps';
+     if(view.counter.textContent!==label)view.counter.textContent=label;
+   };
+   if(c.phase==='reveal'&&result){
+     count(total-result.points);
+     drop(canvas,result,total,Math.max(0,now()-c.revealedAt),count);
+   }else count(total);
+ }
+ function revealLeft(c){
+   return Math.max(0,...Object.values(c.results||{}).map(r=>revealTime(r.points))) -
+     Math.max(0,now()-(c.revealedAt||0));
+ }
+
  let state,sub='',stop,answers=null,decisions={},pending=false,layout='',failed='',closing=false;
  const el=id=>app.querySelector('#'+id);
  const text=(id,v)=>{const n=el(id);if(n&&n.textContent!==v)n.textContent=v};
  function reset(){
+   clearScenes();
    stop?.();stop=null;sub='';answers=null;failed='';decisions={};layout='';state=null;
    app.classList.remove('expedition-live','tv-live');
  }
  function act(c,action,data){return change(c,action,data)}
  function render(s){
+   if(state?.challenge?.id!==s.challenge.id){clearScenes();layout=''}
    state=s;
    const questions=mode==='host'?deck():bank;
    const c=s.challenge,ids=Object.keys(s.teams),q=questions[c.index||0]||{prompt:c.prompt,answers:[]};
@@ -97,34 +144,13 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
      if(layout!==signature){
        layout=signature;app.classList.add('tv-live');
        app.innerHTML=banner+'<div class="lanes" style="--columns:'+(ids.length>4?3:2)+'">'+ids.map((id,i)=>
-         '<article style="--team:'+['#ff808d','#7ce6b4','#9cc5ff','#f4c46d'][i%4]+'"><div class="f-team"><b>'+esc(s.teams[id].name)+'</b><strong id="total'+i+'"></strong></div><canvas id="lane'+i+'"></canvas><div id="result'+i+'" class="f-result"></div></article>').join('')+'</div>';
-       ids.forEach((id,i)=>{
-         const canvas=el('lane'+i),wrapper=document.createElement('div');
-         wrapper.style.cssText='position:relative;overflow:hidden;border-radius:6px;margin:10px 0';
-         canvas.style.margin='0';canvas.before(wrapper);wrapper.append(canvas);
-         mountScene(canvas,()=>score(state.challenge,id));
-       });
+         '<article id="team'+i+'" style="--team:'+['#ff808d','#7ce6b4','#9cc5ff','#f4c46d'][i%4]+'"><div class="f-team"><b>'+esc(s.teams[id].name)+'</b><strong></strong></div><div id="result'+i+'" class="f-result"></div></article>').join('')+'</div>';
      }
-     const token=c.id+'/'+c.index;
-     const fresh=c.phase==='reveal'&&lastReveal!==token;
-     if(fresh){
-       lastReveal=token;
-     }
+     app.querySelector('.f-head b').textContent=caption;
      ids.forEach((id,i)=>{
-       const result=c.results?.[id],lane=el('lane'+i),total=score(c,id);
-       if(c.phase!=='reveal')stopDrop(lane);
-       const reveal=()=>'<b>'+esc(result.answer||'No answer')+'</b>'+badge(result.points);
-       if(fresh&&result&&now()-c.revealedAt<revealTime(result.points)){
-         el('result'+i).textContent=result.answer||'No answer';
-         text('total'+i,(total-result.points)+' steps');
-         drop(lane,result,total,now()-c.revealedAt,n=>{
-           text('total'+i,n+' steps');
-           if(n===total&&el('result'+i)&&!el('result'+i).querySelector('.relic'))el('result'+i).innerHTML=reveal();
-         });
-         return;
-       }
-       text('total'+i,total+' steps');
-       el('result'+i).innerHTML=result?reveal():
+       teamScene(el('team'+i),id);
+       const result=c.results?.[id];
+       el('result'+i).innerHTML=result?'<b>'+esc(result.answer||'No answer')+'</b>'+badge(result.points):
          c.phase==='lobby'?(c.seats?.[id]?'Ready':'Waiting for player'):c.phase==='review'?'Host reviewing answers':'';
      });
    }else if(mode==='host'){
@@ -134,6 +160,7 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
        const card=document.createElement('article');el('cards').append(card);
        const answer=answers?.[id];
        card.innerHTML='<div class="f-team"><b>'+esc(s.teams[id].name)+'</b><strong>'+score(c,id)+' steps</strong></div>';
+       teamScene(card,id);
        if(c.phase==='lobby'){
          card.append(c.seats?.[id]?'Ready  ':'Waiting for player');
          if(c.seats?.[id])card.append(button('Release phone',()=>act(c,'release',{id,uid:c.seats[id]})));
@@ -165,13 +192,14 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
        el('actions').before(note);
      }
      if(c.phase==='lobby'){add('Start Friendillion','start',{},seated(c).length!==ids.length);add('Cancel','cancel')}
-     if(timed(c))el('actions').append('Review opens when the timer ends.');
+     if(timed(c))el('actions').append('Review opens when the timer ends. Choose Reveal & walk to add steps.');
      if(c.phase==='review'){
        if(!answers)el('actions').append('Loading answers…');
        const result=Object.fromEntries(ids.map(id=>[id,{answer:answers?.[id]||'',points:decisions[id]??(answers?.[id]?approve(q,answers[id]):0)}]));
        add('Reveal & walk','reveal',result,!ready||!online());
      }
      if(c.phase==='reveal'){
+       el('actions').insertAdjacentHTML('beforebegin','<div id="walking" role="status"></div>');
        if(c.index<(c.count||bank.length)-1)add('Next question','next');
        else{
          const top=Math.max(...ids.map(id=>score(c,id)));
@@ -189,10 +217,12 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
        app.innerHTML=banner+'<div id="phone"></div>';
        const box=el('phone');
        if(!mine){
+         clearScenes();
          if(c.phase==='lobby')for(const id of ids)box.append(button(s.teams[id].name,()=>submit(c,id,null),!!c.seats?.[id]));
          else box.append('Follow the game on the TV.');
        }else{
          box.innerHTML='<div class="f-team"><b>'+esc(s.teams[mine].name)+'</b><strong>'+score(c,mine)+' steps</strong></div>';
+         teamScene(box,mine);
          if(c.phase==='lobby')box.append('Ready. Watch the TV for the countdown.');
          else if(timed(c)&&answers!==null&&typeof answers!=='string'){
            box.insertAdjacentHTML('beforeend','<form><input id="guess" maxlength="60" aria-label="Team answer" placeholder="Type one answer" autocomplete="off" required><button id="lock">Lock in</button></form>');
@@ -223,6 +253,14 @@ export function createFinal({app,mode,user,room,now,esc,button,change,watch,subm
    const remaining=Math.ceil(((waiting?c.startAt:c.endAt)-t)/1000);
    text('ftimer',!online()?'Reconnecting…':timed(c)?(waiting?'Starts in ':'')+Math.max(0,remaining)+'s':
       ({review:'Judging',reveal:'Results',lobby:'Friendillion',complete:'Final'})[c.phase]);
+   if(mode==='host'&&c.phase==='reveal'){
+     const left=revealLeft(c);
+     text('walking',left>0?'Showing steps · '+Math.ceil(left/1000)+'s':'Steps saved');
+     for(const b of el('actions').querySelectorAll('button')){
+       if(left>0){b.disabled=true;b.dataset.walking='1'}
+       else if(b.dataset.walking){delete b.dataset.walking;b.disabled=false}
+     }
+   }
    const lock=el('lock');
    if(lock){lock.disabled=pending||waiting||remaining<=0||!online();el('guess').disabled=lock.disabled;const hint=el('phone').querySelector('[aria-live]');if(hint)hint.hidden=lock.disabled}
    if(mode==='host'&&timed(c)&&t>=c.endAt&&!closing&&online()){
