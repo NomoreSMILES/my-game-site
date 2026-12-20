@@ -1,10 +1,10 @@
 import {joinCard} from './join-card.js';
-import {createFinal,advance} from '../finale.js?v=walk9';
-import {deck,deckControls} from '../expedition.js?v=7';
+import {createFinal,advance} from '../finale.js?v=timer10';
+import {deck,deckControls} from '../expedition.js?v=timer10';
 import {mountArtist} from './artist.js?v=2';
 let stopArtist=null;
 import {mountScene} from '../closet.js?v=4';
-import {tiers,badge} from '../relics.js?v=4';
+import {tiers,badge} from '../relics.js?v=noodles11';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getDatabase, ref, onValue, get, set, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
