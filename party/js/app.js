@@ -1,3 +1,4 @@
+import {joinCard} from './join-card.js';
 import {createFinal,advance} from '../finale.js?v=7';
 import {deck,deckControls} from '../expedition.js?v=7';
 import {mountArtist} from './artist.js?v=2';
@@ -316,6 +317,10 @@ function renderDisplay() {
     app.innerHTML = '<p>Waiting for room…</p>';
     return;
   }
+  if(state.screen==='board' && state.showJoin===true){
+    app.replaceChildren(joinCard(url('join'),room,true));
+    return;
+  }
   let inner = state.screen === 'clue' && state.clue ? renderClue(state.clue) : state.screen === 'arcade' && state.challenge ? challengeView() : board();
   app.innerHTML = `<h1>More Smiles Jeopardy</h1><p>Round ${(state.round || 0) + 1} · Room ${esc(room)}</p>${inner}${scores()}`;
   tick();
@@ -332,6 +337,13 @@ function renderHost() {
     state.round !== 1 ||
     !!state.used?.final));
   if (state.screen === 'board') {
+    const visible=state.showJoin===true;
+    nav.prepend(button(visible?'Hide QR on both screens':'Show QR on both screens',()=>runTransaction(rr,s=>{
+      if(!s||s.screen!=='board')return;
+      s.showJoin=!visible;
+      return s;
+    })));
+    if(visible)controls.before(joinCard(url('join'),room,false));
     controls.innerHTML = board();
     controls.querySelectorAll('[data-key]').forEach(b => b.onclick = async () => {
       try {
@@ -398,6 +410,7 @@ async function choose(key) {
   await runTransaction(rr, s => {
     if (!s || s.screen !== 'board' || s.round !== r || s.used?.[key])
       return;
+    delete s.showJoin;
     if (q.arcade) {
       s.challenge = {
         id: crypto.randomUUID(),
@@ -437,6 +450,7 @@ async function openFinal() {
       s.used?.final) {
       return;
     }
+    delete s.showJoin;
     s.challenge = {
       id: challengeId,
       key: 'final', hostJudged:true, index:0,
