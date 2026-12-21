@@ -39,6 +39,12 @@ export function mountArtist({app,mode,uid,room,state,word,now,button,finishClue,
     })));
   }
   if(host&&c.endAt){
+    if(!c.revealed)for(const seconds of [10,30]){
+      actions.append(button('+'+seconds+' seconds',()=>runTransaction(at(path),x=>{
+        if(x?.artId!==c.artId||!x.endAt||x.revealed)return;
+        return {...x,endAt:Math.max(now(),x.endAt)+seconds*1000};
+      },{applyLocally:false})));
+    }
     if(!c.revealed)actions.append(button('Reveal and stop',()=>runTransaction(at(path),x=>{
       if(x?.artId!==c.artId||x.revealed)return;
       return {...x,revealed:true,answer:word};
@@ -104,5 +110,7 @@ export function mountArtist({app,mode,uid,room,state,word,now,button,finishClue,
     };
     const sync=setInterval(flush,125);clean.push(()=>clearInterval(sync));
   }
-  return ()=>{clearInterval(timer);clean.forEach(stop=>stop())};
+  const dispose=()=>{clearInterval(timer);clean.forEach(stop=>stop())};
+  dispose.extend=endAt=>{c.endAt=endAt;tick()};
+  return dispose;
 }

@@ -3,7 +3,7 @@ import {installGeo,geoEditor,validateGeo,geoChallenge,advanceGeo,createGeo} from
 import {joinCard} from './join-card.js';
 import {createFinal,advance} from '../finale.js?v=stride1';
 import {deck,deckControls} from '../expedition.js?v=timer10';
-import {mountArtist} from './artist.js?v=world1';
+import {mountArtist} from './artist.js?v=clock2';
 let stopArtist=null;
 import {mountScene} from '../closet.js?v=stride1';
 import {tiers,badge} from '../relics.js?v=noodles11';
@@ -270,23 +270,41 @@ function board() {
   return html + '</div>';
 }
 
+function addTimeControls(row,item,arcade=false){
+  for(const seconds of [10,30]){
+    row.append(button('+'+seconds+' seconds',()=>runTransaction(rr,s=>{
+      const q=arcade?s?.challenge:s?.clue;
+      if(!q||s.screen!==(arcade?'arcade':'clue'))return;
+      if(arcade){
+        if(q.id!==item.id||q.phase!=='running'||q.key==='final')return;
+      }else if(q.key!==item.key||q.revealed||q.artId)return;
+      q.endAt=Math.max(now(),q.endAt||0)+seconds*1000;
+      return s;
+    },{applyLocally:false})));
+  }
+}
 function renderClue(c) {
   let media = '';
   if (c.media) {
     try {
-      const u = esc(gameUrl(c.media.url).href);
+      const asset=gameUrl(c.media.url);
+      if(/^\/party\/2026%20in%20review\/(400\.mp4|600\.png|1000\.png)$/i.test(asset.pathname)){
+        asset.pathname=asset.pathname.replace(/400\.mp4$/i,'400.MP4');
+        asset.searchParams.set('v','web2');
+      }
+      const u=esc(asset.href);
       if (c.media.type === 'image')
         media = `<img class="clue-media" src="${u}" alt="Clue image">`;
       if (c.media.type === 'audio')
         media = `<audio controls src="${u}"></audio>`;
       if (c.media.type === 'video')
-        media = `<video controls src="${u}"></video>`;
+        media = `<video controls playsinline preload="auto" style="max-width:100%;max-height:60vh" src="${u}"></video>`;
     }
     catch {
       media = '<p>Media unavailable.</p>';
     }
   }
-  return `<div class="clue">${esc(c.revealed ? c.answer : c.prompt)}</div>${media}`;
+  return `<div id="question-time" style="text-align:center;font-size:clamp(22px,4vh,48px);color:#ffcf62;font-weight:700"></div><div class="clue">${esc(c.revealed ? c.answer : c.prompt)}</div>${media}`;
 }
 
 function challengeView() {
@@ -361,6 +379,12 @@ function renderHost() {
   if (state.screen === 'clue' && q) {
     const [r, col, row] = q.key.split('-').map(Number), local = bank[r]?.categories[col]?.clues[row];
     controls.innerHTML = `<h2>${money(q.value)} clue</h2><p>${esc(q.prompt)}</p><p>Private answer: <strong>${esc(local?.answer || 'Load the original question bank')}</strong></p><div class="row" id="clue-buttons"></div>`;
+    if(!q.revealed){
+      const timer=document.createElement('strong');
+      timer.id='question-time';
+      el('clue-buttons').append(timer);
+      addTimeControls(el('clue-buttons'),q);
+    }
     el('clue-buttons').append(button('Reveal on TV', () => update(ref(db, `rooms/${room}/clue`), { revealed: true, answer: local.answer }), !local || q.revealed), button('No correct answer / finish', () => finishClue(null, 0)));
     for (const [id, t] of teams()) {
       const d = document.createElement('div');
@@ -383,6 +407,7 @@ function renderHost() {
       row.append(button('Start (3 second countdown)', startChallenge, entries().length === 0), button('Cancel', () => closeChallenge(null, true)));
     }
     if (c.phase === 'running') {
+      addTimeControls(row,c,true);
       const sorted = entries(), unique = sorted.length > 0 && (sorted.length === 1 || sorted[0][1].score > sorted[1][1].score);
       row.append(button('Close & award top score', () => closeChallenge('AUTO'), now() < c.endAt || !unique));
       if (!unique) {
@@ -1007,6 +1032,14 @@ let hostExpired = false;
 function tick() {
   if(liveGeo){liveGeo.tick();return;}
   if (liveFinal) {liveFinal.tick();return;}
+  if(state?.screen==='clue'){
+    const q=state.clue,label=el('question-time');
+    if(label){
+      const left=Math.max(0,Math.ceil(((q.endAt||0)-now())/1000));
+      label.textContent=q.revealed?'':q.endAt?(left?left+'s':"Time's up"):(mode==='host'?'Start a timer':'');
+    }
+    return;
+  }
   const c = state?.challenge, clock = el('clock');
   if (clock && c) {
     const t = c.phase === 'lobby' ? 'READY' : c.phase === 'complete' ? 'FINAL' : now() < c.startAt ? 'Starts in ' + Math.ceil((c.startAt - now()) / 1000) : (() => {
@@ -1079,7 +1112,16 @@ function makeFinal(geo=false){
 function watchRoom() {
   rr = ref(db, `rooms/${room}`);
   onValue(rr, s => {
+    const before=state;
     state = s.val();
+    // A deadline update must not restart TV playback or interrupt a drawing stroke.
+    if(before?.screen==='clue'&&state?.screen==='clue'&&before.clue.key===state.clue.key
+       &&before.clue.endAt!==state.clue.endAt&&before.clue.revealed===state.clue.revealed){
+      if(state.clue.artId&&before.clue.artId===state.clue.artId&&before.clue.endAt&&stopArtist?.extend){
+        stopArtist.extend(state.clue.endAt);return;
+      }
+      if(!state.clue.artId&&mode==='display'){tick();return;}
+    }
     if(state?.screen==='board')preload();
     syncOpening(state?.screen==='arcade'?state.challenge:null);
     if(stopArtist){stopArtist();stopArtist=null;app.replaceChildren()}
