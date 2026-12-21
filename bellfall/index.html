@@ -771,11 +771,12 @@ function finale(){
  ['One year later',e===3?'You count seventy-eight people safely home. Each week a letter arrives in the till. This week it contains a drawing of a room with the walls knocked out and a view of the river.':e===1?'Father takes the door off her room and turns it into a writing desk. Tonight a wet envelope slides underneath. The stamp shows a city neither of you has ever seen.':'Nera moves out the next day. Every night she takes a lantern down to the docks. Tonight, for the first time, a light answers.'],
  ['A line in the margin',flags.words?'“I missed you too. You could have said that a little sooner.”':'“I bought you a longer blanket. Just in case.”']],()=>{change('end');try{localStorage.removeItem(slot())}catch{}},['Close the letter'])
 }
-function change(s){mode=s;storyAge=0;leftHeld=rightHeld=false;player.guard=false;keys={};$('return').hidden=!!session||!['pause','dead','end'].includes(s)}
+let lastAction=0;
+function change(s){mode=s;storyAge=0;lastAction=performance.now();leftHeld=rightHeld=false;player.guard=false;keys={};$('return').hidden=!!session||!['pause','dead','end'].includes(s)}
 
 function advance(alt=false){
- if(storyAge<.22)return;
- if(mode==='story'){if(dialogue.length>1){dialogue.shift();storyAge=0;tone(280,.1,.03);return}reply(!!alt&&answers.length>1);return}
+ if(storyAge<.22&&performance.now()-lastAction<95)return;
+ if(mode==='story'){if(dialogue.length>1){dialogue.shift();storyAge=0;lastAction=performance.now();tone(280,.1,.03);return}reply(!!alt&&answers.length>1);return}
  if(mode==='metals'){if(alt)change('fight');else selectPair(page);return}
  if(mode==='dead'){if(alt)return leave();beginChapter();return}
  if(mode==='pause'){if(alt)return leave();change(previousMode);return}
@@ -1006,6 +1007,7 @@ function pace(point){
 }
 function groundStep(p,v,h){
  let x=p[0],z=p[2],q=bound(add(p,v));
+ if(level===0&&step<5&&h<6.45&&z>-55&&q[2]<-54.7)q[2]=-54.7;
  if(level===2&&z< -8&&z> -20)q[0]=clamp(q[0],2.64,7.36);
  if(level===2&&z< -36&&z> -48)q[0]=clamp(q[0],-7.36,-2.64);
  if(level===2&&(z< -8&&z> -20||z< -36&&z> -48))q[2]=z+v[2];
@@ -1336,7 +1338,10 @@ view.onmousedown=e=>{
  unlock();let left=e.button===0;
  if(mode!=='fight'){
 
- if(left||e.button===2){if(!document.pointerLockElement&&mode!=='end')lock();advance(!left)}return}
+ if(left||e.button===2){
+ let alt=!left;
+ if(!document.pointerLockElement&&mode==='story'&&answers.length===2&&dialogue.length===1&&left&&e.clientX>winW/2&&e.clientY>winH*.68)alt=true;
+ if(!document.pointerLockElement&&mode!=='end')lock();advance(alt)}return}
  if(!document.pointerLockElement)lock();mouseDrag=true;
  if(left){leftHeld=true;attack()}if(e.button===2){rightHeld=true;guard(true)}
 };
