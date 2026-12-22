@@ -3034,7 +3034,10 @@ function controls(frame,pose,dt){
  xrInputs={};for(let s of session.inputSources)if(s.gamepad)xrInputs[s.handedness]=s;
  let L=xrInputs.left?.gamepad,R=xrInputs.right?.gamepad;
  function pressed(g,i){return !!(g?.buttons[i]?.pressed||g?.buttons[i]?.value>.68)}
- let now={menu:pressed(L,7),stick:pressed(L,3),note:pressed(R,3),rt:pressed(R,0),rg:pressed(R,1),lt:pressed(L,0),lg:pressed(L,1),a:pressed(R,4),b:pressed(R,5),x:pressed(L,4),y:pressed(L,5)};
+ // Quest 2 lists 8 left buttons with Menu last (7). Quest 3 puts touch and proximity sensors at 7-11 and Menu at 12,
+ // so reading 7 there pauses from touch alone. Any other length has no known Menu slot; B still pauses.
+ let count=L?.buttons.length||0,menuIndex=count>12?12:count===8?7:-1;
+ let now={menu:pressed(L,menuIndex),stick:pressed(L,3),note:pressed(R,3),rt:pressed(R,0),rg:pressed(R,1),lt:pressed(L,0),lg:pressed(L,1),a:pressed(R,4),b:pressed(R,5),x:pressed(L,4),y:pressed(L,5)};
  let tap=k=>now[k]&&!xrButtons[k];if(tap('note'))notebook.toggle();
  let ax=g=>g?.axes||[],la=ax(L),ra=ax(R),x=la[la.length-2]||0,z=-(la[la.length-1]||0),turn=ra[ra.length-2]||0;
  let angle=+$('turnOption').value;
