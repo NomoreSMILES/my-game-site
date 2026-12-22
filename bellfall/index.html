@@ -42,16 +42,44 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <button class="path" id="rad" aria-pressed="false"><svg viewBox="0 0 52 54"><path d="M26 2 32 22 26 50 20 22Z M26 10v32M20 22 2 12l5 12 13 6M32 22l18-10-5 12-13 6M7 24l5 10 11 7m22-17-5 10-11 7M15 15l-2-9 9 8m15 1 2-9-9 8"/></svg><span><span class="name">Knight Radiant</span><small>10 orders</small></span></button>
 </div>
 <div id="orderBox" hidden><select id="order" aria-label="Choose a Radiant order"></select></div>
-<div id="details" class="desc"></div>
+<select id="levels" aria-label="Tutorial level" hidden style="margin:6px 0;width:100%;padding:9px;background:#071523;color:#ffdfa2;border:1px solid #a67b48"></select><div id="details" class="desc"></div>
 <label id="resumeBox" style="display:block;color:#ffe3b1;font:15px Segoe UI,sans-serif;margin-top:10px" hidden><input id="resume" type="checkbox"> <span id="slot"></span></label><div class="actions">
 <button class="action primary" id="play"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor"/></svg>Play on desktop</button>
 <button class="action" id="vr"><svg viewBox="0 0 26 22"><path d="M5 4h16q3 0 3 4v7q0 3-3 3h-3c-3 0-2-3-5-3s-2 3-5 3H5q-3 0-3-3V8q0-4 3-4Z"/><circle cx="8" cy="11" r="2.3"/><circle cx="18" cy="11" r="2.3"/></svg>Enter VR</button>
 </div><p id="notice" role="status" hidden></p>
 </main>
-<div id="options"><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button><button id="motion">Movement</button><button id="help"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg>Controls</button></div>
+<div id="options"><button id="notes">Notes</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Sound on</span></button><button id="motion">Movement</button><button id="help"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg>Controls</button></div>
 <div class="foot">Scadrial &nbsp; / &nbsp; Luthadel</div>
 </div>
 
+<style>
+#journal{width:min(750px,94vw);max-height:91dvh;overflow:auto;padding:clamp(18px,3vw,32px);font:15px/1.48 'Segoe UI',sans-serif;color:#c7d9e4;background:linear-gradient(140deg,#0d2131,#071320 63%);border-radius:13px}
+#journal header,#journal .row{display:flex;flex-wrap:wrap;align-items:center;gap:9px}#journal header{justify-content:space-between}
+#journal h2{margin:0;font:36px Georgia;color:#ffdda4}#journal h3{color:#fbe3bb;margin:0 0 6px;font:22px Georgia}
+#journal small{display:block;color:#acbfce;font-size:13px}#journal p{margin:10px 0}
+#journal section,#journal article{padding:15px 0;border-top:1px solid #9aafc52c;margin-top:14px}
+#journal button,#journal input,#journal textarea{font:inherit;letter-spacing:normal;text-transform:none;color:#e1eef6;background:#152d41;border:1px solid #86abc54d;border-radius:6px;padding:9px 13px;cursor:pointer;clip-path:none;min-height:40px}
+#journal button:hover{background:#28435a}#journal .gold{background:#ffd28a;color:#152231;font-weight:600}#journal button:disabled{opacity:.55;cursor:default}
+#journal button.live{background:#8e302a;color:white}#journal input{width:155px;cursor:text}#journal textarea{width:100%;cursor:text;margin:6px 0;min-height:67px;resize:vertical}
+#journal audio{width:min(100%,325px);height:38px}#journal .msg{color:#8fe8f3;margin:7px 0}#journal output{font:600 23px monospace;color:#ffdc98;letter-spacing:2px}
+#journal details{margin:9px 0}#journal summary{cursor:pointer;color:#ffdfa2}#journal article{overflow-wrap:anywhere}#journal article button{font-size:14px;padding:7px 10px}
+#journal [hidden]{display:none!important}
+</style>
+<dialog id="journal" aria-labelledby="ntTitle">
+<header><h2 id="ntTitle">Playtest notes</h2><button id="ntClose">Back to game</button></header>
+<p>Click the <b>right stick</b> in VR or press <b>N</b> on desktop to start and stop a note. Clips stop after 30 seconds. Allow the mic here before entering VR.</p>
+<div class="row"><button id="ntMic">Check mic</button><button id="ntRec" class="gold">● Record note</button><span id="ntState" class="msg" role="status"></span></div>
+<section><h3>Quest to PC</h3>
+<p>On your PC, choose <b>Receive on PC</b> and leave this tab open. In the headset, enter the code and check that the numbers match before sharing.</p>
+<div class="row"><button id="ntHost">Receive on PC</button><input id="ntCode" inputmode="numeric" placeholder="10-digit code" aria-label="PC code" maxlength="12"><button id="ntJoin">Link to PC</button>
+<output id="ntPin"></output><button id="ntAccept" class="gold" hidden>Match · Send new clips</button><button id="ntOff" hidden>Disconnect</button></div>
+<div class="msg" id="ntLink" role="status"></div>
+<small>PeerJS connects the browsers. Only the paired PC receives shared audio and game context. Older clips are sent individually. Recordings stay in each browser until deleted or site data is cleared.</small></section>
+<section><h3>Notebook</h3>
+<p>The PC downloads Whisper on first use and transcribes in your browser. Short summaries use key sentences. Review before exporting.</p>
+<div class="row"><button class="gold" id="ntText">Download .txt</button><button id="ntFile">Start live .txt</button><button id="ntWarm">Prepare Whisper</button><button id="ntImport">Import audio</button><input id="ntAudio" type="file" accept="audio/*,.webm" hidden></div>
+<div class="msg" id="ntModel" role="status"></div><div class="msg" id="ntFileInfo"></div><small id="ntInfo">If pairing fails, save a clip, transfer it by USB and import it on your PC.</small>
+<div id="ntList"></div></section></dialog>
 <dialog id="motionPanel"><h2>Movement</h2>
 <label>Flight speed<select id="paceOption"><option value="0">Easy</option><option value="1" selected>Cruise</option><option value="2">Swift</option></select></label>
 <label>Quest turning<select id="turnOption"><option value="30">Snap 30°</option><option value="45">Snap 45°</option><option value="0">Smooth</option></select></label>
@@ -69,8 +97,8 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <tr><td>Metals / spren</td><td>Y</td><td>C</td></tr>
 <tr><td>Interact / talk</td><td>A</td><td>F</td></tr>
 <tr><td>Replies</td><td>Right / left trigger</td><td>Enter / Q</td></tr>
-<tr><td>Pause / map</td><td>B</td><td>P</td></tr></tbody></table>
-<p><b>Flight</b> is available to everyone in free flight and the tutorial. In the story, Windrunners and Skybreakers use Gravitation. Tap to set a course, hold to steer, brake to hover and aim down to land. Look around freely after releasing. To dodge on foot use Space or A. X flares at full charge.</p>
+<tr><td>Voice note</td><td>Click right stick</td><td>N</td></tr><tr><td>Pause / map</td><td>B</td><td>P</td></tr></tbody></table>
+<p><b>Flight</b> is available to everyone in free flight and the tutorial. In the story, Windrunners and Skybreakers use Gravitation. Tap once to cruise. Double or triple tap in the same direction to boost. Faster speeds spend more Stormlight (or practice reserve for Mistborn). Tap once to return to cruise, hold to steer, brake to hover and aim down to land. Look around freely after releasing. To dodge on foot use Space or A. X flares at full charge.</p>
 <p><b>Mistborn</b> always have Steel and Iron ready. Hold C or Y, aim the mouse or right stick and release to burn a metal. While holding, tap right click or right grip for the second set. On desktop 1–8 burn the first set instantly, Shift + 1–8 the second.</p>
 <p><b>Radiants</b> summon or dismiss their spren blade with C or Y. Use the left hand to aim Surges. Raise guard just before impact for a parry.</p>
 <p><small>Bellfall is an unofficial, noncommercial fan game inspired by Brandon Sanderson’s Mistborn and The Stormlight Archive. The story, characters and art are original. Powers and travel between worlds are adapted for play.</small></p>
@@ -1090,13 +1118,14 @@ function choose(i){
  if(i)$('order').value=String(i);
 
  $('details').innerHTML=i?'<strong>'+names[i]+'</strong> &nbsp; · &nbsp; '+a[1]+' &amp; '+a[2]:'<strong>Steel &amp; Iron</strong> &nbsp; · &nbsp; Instant metal burns';
+ lessonMenu(i);$('details').hidden=lesson();
  let aSave=!field()&&readSave();$('resumeBox').hidden=!aSave;$('resume').checked=!!aSave;
  if(aSave)$('slot').textContent='Continue from '+tales[chapter(aSave.n)];
  let l=field()?2:i?2:0;if(!preview||l!==level){level=l;buildLand(true)}
  document.querySelector('.foot').textContent=field()?'Stormreach   /   Roshar':i?'Roshar   /   Shattered Plains':'Scadrial   /   Luthadel'
 }
 kits.slice(1).forEach((a,i)=>$('order').add(new Option(a[0]+'   —   '+a[1]+' + '+a[2],i+1)));
-$('mist').onclick=()=>choose(0);$('rad').onclick=()=>choose(+$('order').value||1);$('order').onchange=e=>choose(+e.target.value);selected=1;setZone('sky');
+$('mist').onclick=()=>choose(0);$('rad').onclick=()=>choose(+$('order').value||1);$('order').onchange=e=>choose(+e.target.value);selected=1;$('levels').onchange=()=>levelPick=+$('levels').value;setZone('sky');
 $('help').onclick=()=>$('guide').showModal();
 function unlock(){try{audio??=new AudioContext();audio.resume()}catch{}}
 function tone(f,d=.2,k=.05,type='sine',to=0,delay=0){
@@ -1237,7 +1266,7 @@ function route(){
  nav=a;nearby=a.filter(b=>!b.enemy&&dist(b.p,[head[0],player.height,head[2]])<(b.key==='lift'?1.72:2.95)).sort((b,c)=>dist(b.p,body())-dist(c.p,body()))[0];
 }
 function interact(){
- if(field()){if(lesson()&&training===9)switchField('sky');else if(lesson()&&training<6)resetDrill();return}
+ if(field()){if(finished())switchField('sky');else if(lesson()&&!flightDrill())resetDrill();return}
  if(mode!=='fight'||ride)return;
  route();let b=nearby;if(!b){say(missions[step][0]);return}
  let k=b.key;chime(261.63);
@@ -1305,7 +1334,7 @@ function advance(alt=false){
 }
 function pause(){if(mode==='pause'){change(previousMode);return}if(['story','fight'].includes(mode)){previousMode=mode;change('pause')}}
 function leave(){if(session){session.end().catch(()=>{});return}toMenu()}
-function toMenu(){mode='home';preview=false;wheel=flight=null;setZone(zone);keys={};leftHeld=rightHeld=false;oldSword=null;xrInputs={};xrButtons={};$('return').hidden=true;$('home').hidden=false;document.exitPointerLock?.();ctx.clearRect(0,0,winW,winH)}
+function toMenu(){notebook.stop();mode='home';preview=false;wheel=flight=null;setZone(zone);keys={};leftHeld=rightHeld=false;oldSword=null;xrInputs={};xrButtons={};$('return').hidden=true;$('home').hidden=false;document.exitPointerLock?.();ctx.clearRect(0,0,winW,winH)}
 $('return').onclick=leave;
 function target(hand,reach=22,arc=.22,pool=living()){
  let best=null,highest=0;
@@ -1320,7 +1349,7 @@ function anchorTarget(){let best=null,f=.982;for(let a of anchors){if(dist(a,hea
 function exposedBoss(e){return e.kind==='boss'&&e.phase===1&&foes.some(v=>v.kind==='chime'&&v.hp>0)}
 function hurt(e,n,c=ivory,physical=false){
  if(!e||e.hp<=0)return;
- if(e===trainingDummy&&lesson()&&training===1)nextLesson();if(field()&&e.hp<150)e.hp=e.max;
+ if(field()&&e.hp<150)e.hp=e.max;
  if(exposedBoss(e)){say('Break both amber chimes',.82);return}
  if(e.kind==='guard'&&physical&&!e.stun&&!e.open)n*=.66;
  if(e.open)n*=kit[0]==='Lightweaver'?2.2:1.52;
@@ -1370,6 +1399,7 @@ function attack(physical=false,contact=null){
  if(close){hurt(e,(physical?39:30)*(crit?1.65:1),c,true);if(crit){knock(e,.88);e.stun=max(e.stun,e.kind==='boss'?.19:.55);for(let v of living())if(v!==e&&dist(v.p,e.p)<2.96)hurt(v,19,gold,true)}
  tone(124,.15,.115,'triangle',47);pulse('right',.8,65)}
  else if(!physical){let b=mad(handR.p,handR.d,.14);if(mist()){fx(b,gold,.056,.19,'coin',q);tone(1277,.19,.043,'triangle',384)}line(b,q,mist()?gold:c,crit?.034:.016);fx(q,c,.28,.19);if(e)hurt(e,crit?32:18,c,true);pulse('right',.28,31)}
+ if(lesson()&&e&&e===trainingDummy&&(task()==='Strike'||task()==='Follow'&&followGuard()))nextLesson();
  if(p.riposte)p.riposte=0;
  tone(criticalFreq(crit),.19,.048,'triangle',82)
 }
@@ -1398,7 +1428,7 @@ function landLash(){
 function special(){
  if(mode!=='fight')return;let p=player;
  if(p.charge<100){say('Flare   ·   '+Math.floor(p.charge)+'%');return}
- p.charge=0;p.flare=6;p.power=100;p.iFrame=.55;
+ if(lesson()&&task()==='Flare')nextLesson();p.charge=0;p.flare=6;p.power=100;p.iFrame=.55;
  if(kit!==kits[0]){p.hp=min(100,p.hp+16);for(let e of living()){hurt(e,31,ice);knock(e,1.4);e.stun=1.1}}
  else{for(let e of living())if(dist(body(),e.p)<5){hurt(e,36,gold);knock(e,2.8)}}
  fx(body(),kit===kits[0]?gold:ice,11,.67);chime(392);pulse('right',.8,125);pulse('left',.8,125);say(kit===kits[0]?'Pewter flared   ·   Double damage':'Stormlight surge   ·   Free casts',2)
@@ -1410,7 +1440,7 @@ function cast(i,group=0){
  const name=mist()?metalPairs[group][i]:ability(i),[desc,c,cost]=powers[name],free=field()||!mist()&&p.flare>0;
  let who=target(handL,35,.22);
  if(name==='Gravitation'&&!who){
- if(lesson()&&training<6){say('Aim directly at the guard');return}
+ if(lesson()&&!flightDrill()){say('Aim directly at the guard');return}
  steer(session?handL.d:forward,'left');return
  }
  if(cd[i]>.01){say(name+'   ·   '+cd[i].toFixed(1)+' s',.67);return}
@@ -1424,7 +1454,11 @@ function cast(i,group=0){
  for(let x of living())if(dist(x.p,a)<9||e===x){hurt(x,86,c);x.stun=1.3}say('Duralumin   ·   All reserves consumed',1.8)}
  if(name==='Iron'&&atLock()){line(handL.p,[-2.5,1.3,-46],ice,.055);openLock(true);return}
  if(name==='Iron'&&!e&&!pin){say('Aim at armor or a blue anchor');return}
- if(lesson()&&((training===3&&name==='Tin')||(training===4&&group===0&&i===0&&(!mist()||handL.d[1]<-.24))||(training===5&&group===0&&i===1&&(!mist()||pin&&!e))))nextLesson();
+ const trial=lesson()&&task()==='Trial',need=trial?trials[selected][linked()?1:0]:null;
+ const drillCast=lesson()&&(task()===name||trial&&name===need);
+ if(trial&&!drillCast){say('Use '+need+' next');return}
+ if(drillCast&&name==='Steel'&&(e||handL.d[1]>=-.24)){say('Aim down at your feet');return}
+ if(drillCast&&['Iron','Gravitation','Adhesion','Cohesion','Division','Transportation','Abrasion'].includes(name)&&!e){say('Aim at the practice guard');return}
  castName=name;castTime=clock+1.4;
  if(!free)p.power=max(0,p.power-cost);cd[i]=(name==='Steel'?.28:['Progression','Illumination','Tension','Tin','Pewter','Copper','Bronze','Brass'].includes(name)?4.1:.98)*(free?.49:1);
  let near=(pos,r)=>living().filter(x=>dist(x.p,pos)<r),stagger=(x,t)=>{x.stun=max(x.stun,x.kind==='boss'?t*.46:t)};
@@ -1458,7 +1492,7 @@ function cast(i,group=0){
   for(let b of bolts)if(dist(b.p,head)<5.4){b.t=0;line(b.p,center(b.owner),c);hurt(b.owner,29,c)}
   fx(hit,gold,.55,.28);tone(997,.12,.04,'triangle',475);break;
  case 'Iron':
-  if(e){let l=dist(a,e.p);if(e.kind==='boss'||e.kind==='chime')blink(sub(e.p,a),clamp(l-1.61,0,5),'pull');else knock(e,-max(0,l-1.55));hurt(e,14,c);stagger(e,1.15);e.open=1.63}
+  if(e){let l=dist(a,e.p);if(e.kind==='boss'||e.kind==='chime')blink(sub(e.p,a),clamp(l-1.61,0,5),'pull');else if(lesson()&&drillCast)e.p=mad(a,unit(flat(sub(e.p,a))),1.85);else knock(e,-max(0,l-1.55));hurt(e,14,c);stagger(e,1.15);e.open=1.63}
   else {let x=flat(sub(pin,a));if(field()){touchDown();launch(sqrt(27.4*max(1,pin[1]-p.height+1.7)));p.pull=pin}else if(pin[1]-p.height>1){launch(14.8);p.pull=pin} else blink(x,min(dist(a,flat(pin))-1,9),'pull')}break;
  case 'Adhesion':
   fx(q,c,3.9,.69);for(let x of near(q,3.9)){x.pin=3.2;stagger(x,1.05);hurt(x,21,c);if(kit[0]==='Bondsmith')p.hp=min(100,p.hp+6)}break;
@@ -1486,6 +1520,10 @@ function cast(i,group=0){
   for(let x of living())if(segmentDist(x.p,a,mad(a,u,10))<1.69){hurt(x,37,c);stagger(x,1.52);if(kit[0]==='Willshaper')p.power=min(100,p.power+10)}break;
  case 'Tension':
   p.armor=kit[0]==='Stoneward'?6.8:4.6;fx(a,c,1.76,.64);break;
+ }
+ if(drillCast){
+ if(trial&&!linked()){linkAt=clock+6;chime(554)}
+ else nextLesson()
  }
 }
 
@@ -1574,7 +1612,7 @@ function tick(dt){
  if(flight)cruise(dt);else vertical(dt);
  for(let k of ['form','echo','vision','future','aug','tin','pewter','copper','cd','parry','armor','iFrame','blink','slash','combo','flare','riposte','buffer'])p[k]=max(0,p[k]-dt);
  for(let cds of p.cooldowns)for(let i=0;i<2;i++)cds[i]=max(0,cds[i]-dt);
- p.power=min(100,p.power+dt*(kit===kits[0]?4.6:5.1)*(flags.satchel?2:1));
+ if(!(flight?.gear>1))p.power=min(100,p.power+dt*(kit===kits[0]?4.6:5.1)*(flags.satchel?2:1));
  alertTime-=dt;weakTime-=dt;flashHit-=dt;if(double&&(double.time-=dt)<=0)double=null;
  if(clock>nextChime){tone([73.42,82.41,98,110][Math.floor(clock/4)%4],4,.042,'sine');tone(146.83,4,.019,'triangle');nextChime=clock+3.77}
  if(leftHeld&&(!canFly()||keys.KeyJ||!flight&&target(handR,34,.18)))attack();
@@ -1592,7 +1630,7 @@ function tick(dt){
  zones=zones.filter(z=>z.time>0);
 
  if(mode!=='fight')return;
- if(field()){player.power=min(100,player.power+dt*26);practiceTick();return}
+ if(field()){if(!(flight?.gear>1))player.power=min(100,player.power+dt*(flight&&!flight.braked?2:12));practiceTick();return}
  for(let v of supply)if(!v.taken&&dist(v,mad(body(),up,p.height))<1.5){
  v.taken=true;p.hp=min(100,p.hp+35);p.power=100;charge(35);sparksAt(v,mint,19);chime(493);say(mist()?'Metal vial   ·   Refilled':'Stormlight   ·   Refilled')
  }
@@ -1610,17 +1648,22 @@ function move(delta){
 function steer(d,source){
  if(!canFly()||mode!=='fight'||ride)return;
  let p=player;
- if(lesson()&&training<6){say('Finish the ground drills first');return}
- const first=!flight;flight={dir:unit(d),source,vel:flight?.vel||[0,0,0],braked:false};
+ if(lesson()&&!flightDrill()){say('Finish the ground drills first');return}
+ const first=!flight,now=performance.now();
+ let rapid=flight&&!flight.braked&&flight.trigger===source&&now-flight.tap<410&&dot(unit(d),flight.heading)>.82;
+ let gear=rapid?min(3,flight.gear+1):1;
+ if(gear>1&&p.power<6){gear=1;say('Hover to recharge',.85)}
+ flight={dir:unit(d),heading:unit(d),source,trigger:source,tap:now,gear,vel:flight?.vel||[0,0,0],braked:false};
+ if(gear>1){pulse(source==='left'?'left':'right',.68,80);tone(300*gear,.2,.033,'sine',900+gear*120)}
  p.rise=0;p.pull=null;p.airtime=.01;
  if(first&&p.height<=floorAt(head[0],head[2])+.07&&d[1]>-.13){flight.vel[1]=3.6}
  pulse(source==='left'?'left':'right',.31,36);tone(first?190:295,.24,.04,'sine',530);
- if(lesson()&&training===6)nextLesson();
+ if(lesson()&&task()==='Boost'&&gear>1){if(d[1]>.08)nextLesson();else say('Aim above the horizon and double tap',1.2)}
 }
 function brake(){
  if(!flight)return false;
  flight.braked=true;flight.source=null;flight.vel=[0,0,0];pulse('right',.24,55);tone(380,.15,.036,'sine',130);
- if(lesson()&&training===7)nextLesson();
+ flight.gear=1;flight.trigger=null;if(lesson()&&task()==='Brake')nextLesson();
  return true
 }
 function touchDown(){
@@ -1635,6 +1678,11 @@ function cruise(dt){
  let maxV=(session?[5.2,10.2,18]:[10,19.5,31])[+$('paceOption').value];
  if(lesson())maxV=min(maxV,7.6);
  if(!explore())maxV=min(maxV,12.5);
+ if(f.gear>1&&!f.braked){
+ maxV*=[0,1,1.65,2.45][f.gear];
+ p.power=max(0,p.power-dt*(f.gear===2?9:24));
+ if(p.power===0){f.gear=1;f.trigger=null;say('Cruising  ·  Boost depleted',1.2)}
+ }
  if(!f.braked)f.vel=mix(f.vel,mul(f.dir,maxV),1-Math.exp(-dt*(session?5.4:8.4)));
  let v=mul(f.vel,dt),steps=max(1,Math.ceil(len(v)/.23));
  for(let i=0;i<steps;i++){
@@ -1658,12 +1706,12 @@ function walk(x,z,dt){
  if(len(walkSpeed)>.01)move(mul(walkSpeed,dt))
 }
 function evade(){
+ if(finished()){switchField('sky');return}
  if(brake())return;
- if(lesson()&&training===9){switchField('sky');return}
  blink(direction(),3.02)
 }
 function aimFlight(){
- return canFly()&&!target(handR,34,.18)&&!(lesson()&&training<6)&&!atLock()
+ return canFly()&&!target(handR,34,.18)&&!(lesson()&&!flightDrill())&&!atLock()
 }
 function primary(){
  leftHeld=true;
@@ -1671,17 +1719,19 @@ function primary(){
  attack()
 }
 function switchField(which){
+ if(which==='hall'&&!lesson()){levelPick=reached(selected);if(levelPick===syllabus(selected).length)levelPick=0}
  zone=which;step=0;flags={};page=0;beginChapter();desktopOrXR()
 }
 function desktopOrXR(){if(!session)desktopHands()}
 function spawnInField(){
+ lessons=syllabus(selected);levelNo=Math.min(levelPick,lessons.length-1);actionNo=0;
  training=0;lessonHit=false;course=false;waypoint=lapCount=lapStart=0;visited.clear();lastSpot='';nav=[];nearby=null;
  trainingDummy=null;
- let start=explore()?[0,20,7]:[0,0,12];
+ let start=explore()?[0,20,7]:[0,0,levelNo?3:12];
  player.height=start[1];head=mad(start,up,eyeY);yaw=0;pitch=explore()?.17:0;forward=dir(yaw,pitch);tracking=null;
  change('fight');showHelp=clock+7;lessonTime=clock;
  if(lesson()){
- trainingDummy=spawn('guard',0,-10);trainingDummy.hp=trainingDummy.max=5000;
+ trainingDummy=spawn('guard',0,-10);trainingDummy.hp=trainingDummy.max=5000;if(levelNo&&!mist())player.drawn=true;prepDrill();
  }else{
  for(let i of [-1,1]){
  let e=spawn('guard',i*9,5);e.p[1]=20;e.hp=e.max=320
@@ -1689,42 +1739,114 @@ function spawnInField(){
  }
  chime(246.94)
 }
+// Each row is an independently replayable level. Only a successful action advances it.
+function syllabus(i){
+ const a=kits[i],start=['Footwork','Walk','Strike','Guard',i?'Blade':'Tin'];
+ if(!i)return [start,['Physical metals','Pewter','Steel','Iron'],['Mental metals','Zinc','Brass','Copper','Bronze'],['Enhancement','Aluminum','Duralumin','Chromium','Nicrosil'],['Time','Gold','Electrum','Cadmium','Bendalloy'],['Rare metals','Atium','Malatium'],['Overdrive','Flare','Boost','Brake']];
+ const titles=[[],['Catch the fall','Bind the watch'],['Above the law','Pass sentence'],['Controlled burn','Slide through ash'],['The long slide','Mend the fallen'],['Field medicine','The false scout'],['Paint a decoy','Unmake the armor'],['Smoke and steel','Cross the rift'],['Free passage','Break the paving'],['Stone teeth','Stand your ground'],['Hold the line','Seal the breach']][i];
+ return [start,[titles[0],a[1], 'Follow'],[titles[1],a[2],'Follow'],[a[3], 'Trial','Flare','Boost','Brake']]
+}
+let lessons=[],levelNo=0,actionNo=0,levelPick=0;
+const lessonKey=i=>'bellfall.hall.3.'+i;
+function reached(i){try{return clamp(+localStorage.getItem(lessonKey(i))||0,0,syllabus(i).length)|0}catch{return 0}}
+function lessonMenu(i){
+ $('levels').hidden=!lesson();if(!lesson())return;
+ let list=syllabus(i),unlocked=reached(i);levelPick=unlocked===list.length?0:unlocked;
+ $('levels').replaceChildren();
+ list.forEach(([name],n)=>{let opt=new Option((n<unlocked?'✓  ':'')+'Level '+(n+1)+'   ·   '+name+(n>unlocked?'   (locked)':''),n);opt.disabled=n>unlocked;$('levels').add(opt)});
+ $('levels').value=levelPick;
+ $('hook').textContent=i?kits[i][0]+' training with '+names[i]+'. Master '+kits[i][1]+' and '+kits[i][2]+', then try accelerated flight.':'Learn all 18 metals, from your first Tin burn to the rare metals. Finish with a short flight drill.'
+}
+function task(){return lessons[levelNo]?.[actionNo+1]||'Done'}
+function finished(){return lesson()&&task()==='Done'}
+function flightDrill(){return lesson()&&['Boost','Brake','Done'].includes(task())}
+// An order's final exercise is a short sequence. A missed aim can be retried.
+const trials=[null,
+ ['Adhesion','Gravitation','Secure the guard, then lift it off the floor'],
+ ['Gravitation','Division','Lift the guard, then ignite its armor'],
+ ['Division','Abrasion','Ignite the guard, then slide through it'],
+ ['Abrasion','Progression','Slide past the guard, then heal your wounds'],
+ ['Illumination','Progression','Leave a double on watch while you heal'],
+ ['Illumination','Transformation','Cast a decoy, then turn the guard’s armor to smoke'],
+ ['Transformation','Transportation','Weaken the armor, then rift through the guard'],
+ ['Transportation','Cohesion','Blink past the guard, turn and raise spikes'],
+ ['Tension','Cohesion','Harden your mantle, then shatter the floor'],
+ ['Tension','Adhesion','Armor up, then bind the guard to restore health']
+];
+let linkAt=0;
+function linked(){return linkAt>clock}
+function prepDrill(){
+ let t=task(),p=player;lessonTime=clock;alertTime=0;walkSpeed=[0,0,0];
+ p.cooldowns.forEach(c=>c.fill(0));
+ if(t==='Blade')p.drawn=false;
+ if(t==='Progression'||t==='Trial'&&[4,5,10].includes(selected))p.hp=68;
+ if(t==='Trial')linkAt=0;
+ if(t==='Flare')p.charge=100;
+ if(t==='Boost'){p.power=100;p.flare=0;if(trainingDummy){trainingDummy.hp=0;trainingDummy=null}}
+ if(trainingDummy&&['Trial','Abrasion','Cohesion','Transportation','Brass','Zinc','Iron','Adhesion','Division'].includes(t)){
+ let guard=trainingDummy;
+ guard.p=bound(mad(body(),unit(flat(forward)),t==='Trial'?4.3:5));
+ if(dist(guard.p,body())<3)guard.p=mad(body(),unit(sub([0,0,-3],body())),5);
+ guard.lift=guard.air=0;fx(guard.p,ice,1.1)
+ }
+}
 function nextLesson(){
- training++;lessonTime=clock;alertTime=0;chime(290+training*28);pulse('right',.27,53);
- if(training===3){player.drawn=false;player.cooldowns[1][0]=0}
- if(training===4||training===5){player.cooldowns.forEach(k=>k.fill(0));player.power=100}
- if(training===6)walkSpeed=[0,0,0];
- if(training===8)lessonHit=false
+ if(!lesson()||finished())return;
+ training++;actionNo++;chime(335+actionNo*64);pulse('right',.27,53);
+ if(actionNo>=lessons[levelNo].length-1){
+ levelNo++;actionNo=0;
+ try{localStorage.setItem(lessonKey(selected),Math.max(levelNo,reached(selected)))}catch{}
+ if(levelNo<lessons.length)levelPick=levelNo;
+ }
+ prepDrill()
 }
 function resetDrill(){
  let a=body(),b=[0,0,3],d=sub(b,a);head=add(head,d);if(tracking)tracking=add(tracking,d);
  shiftHeight(-player.height);player.height=0;player.airtime=player.rise=0;player.pull=null;walkSpeed=[0,0,0];
+ if(trainingDummy){trainingDummy.p=[0,0,-2];trainingDummy.air=trainingDummy.lift=0}
  if(!session){yaw=pitch=0;desktopHands()}
 }
+function followGuard(){
+ return ['Gravitation','Division','Adhesion','Transformation','Cohesion','Illumination'].includes(lessons[levelNo]?.[1])
+}
 function drillText(vr){
- let hit=vr?'right trigger':'click',cast=vr?'left trigger':'Q',grip=vr?'left grip':'E';
- return [
- vr?'Walk into the gold circle with the left stick':'Walk into the gold circle with WASD',
- 'Aim at the guard and '+(vr?'squeeze the right trigger':'click to strike'),
- vr?'Squeeze the right grip to guard':'Hold right click to guard',
- mist()?(vr?'Hold Y, point the right stick up, release Y for Tin':'Press 1 to burn Tin instantly'):(vr?'Press Y to summon your spren blade':'Press C to summon your spren blade'),
- mist()?'Aim down and use '+cast+' to Steelpush':lash()?'Aim at the guard and use '+cast+' to lift it':'Aim at the guard and use '+cast+' for '+ability(0),
- mist()?'Aim at a blue crystal and use '+grip+' to Pull':'Aim at the guard and use '+grip+' for '+ability(1),
- vr?'Point the right hand up and tap its trigger to fly':'Look up and click to fly. Hold to steer.',
- vr?'Press A to brake and hover':'Press Space to brake and hover',
- vr?'Aim through the ring and tap the trigger to redirect':'Aim through the ring and click to redirect',
- vr?'Press A to enter Stormreach':'Press F to enter Stormreach'
- ][training]
+ let t=task(),at=vr?'Right trigger':'Click',hold=vr?'Right grip':'Right click',q=vr?'Left trigger':'Q',e=vr?'Left grip':'E';
+ let aim=vr?'Aim left hand at guard':'Aim at guard';
+ let action={Walk:vr?'Left stick  ·  Walk into the gold circle':'WASD  ·  Walk into the gold circle',Strike:at+'  ·  Hit the guard',Guard:hold+'  ·  Block',Blade:(vr?'Y':'C')+'  ·  Summon '+names[selected]+' as a Shardblade',
+ Steel:q+'  ·  Aim at the floor to Steelpush',Iron:e+'  ·  Aim at the guard to pull its armor',
+ Follow:followGuard()?at+'  ·  Strike the guard':hold+'  ·  Guard after casting',
+ Flare:'X  ·  '+(mist()?'Flare Pewter':'Release a full Stormlight charge'),
+ Boost:vr?'Point up and double-tap the right trigger':'Look up and double-click to boost',
+ Brake:vr?'Press A to brake':'Press Space to brake',Done:(vr?'A':'F')+'  ·  Enter Stormreach'};
+ if(action[t])return action[t];
+ if(t==='Trial'){
+ let active=linked();t=trials[selected][active?1:0];
+ return (active?'2 / 2   ·   ':'1 / 2   ·   ')+t+'   /   '+(kit[1]===t?q:e)+(['Tension','Progression','Illumination'].includes(t)?'':'   ·   '+aim)
+ }
+ let n=metals.indexOf(t);
+ if(n>=0){let key=vr?'Hold Y'+(n>7?' + tap right grip':'')+' · Stick '+['↑','↗','→','↘','↓','↙','←','↖'][n%8]+' · Release Y':(n>7?'Shift + ':'')+(n%8+1);
+ return t+'   /   '+key}
+ return t+'   /   '+(kit[1]===t?q:e)+(['Tension','Progression','Illumination'].includes(t)?'':'  ·  '+aim)
+}
+function drillInfo(){
+ const t=task();
+ if(t==='Follow')return ({
+ Gravitation:'Cut the guard you just lifted',Adhesion:'Follow the binding with a blade strike',Division:'Strike the scorched armor',Abrasion:'Recover your stance after the slide',Progression:'Health restored. Protect your recovery',Illumination:'Strike while your double distracts the guard',Transformation:'Exploit the gap you made in the armor',Transportation:'Protect yourself after crossing the rift',Cohesion:'Strike after raising the stone ridge',Tension:'Guard behind your hardened mantle'})[lessons[levelNo][1]];
+ if(t==='Trial')return trials[selected][2]+(linked()?'   ·   '+Math.ceil(linkAt-clock)+' s':'');
+ if(t==='Flare')return kit[4];
+ if(t==='Boost')return 'Three taps fly even faster and drain more '+(mist()?'reserve':'Stormlight');
+ if(['Chromium','Nicrosil','Zinc','Malatium'].includes(t))return (session?'Aim left hand at guard':'Aim at guard')+'  ·  '+powers[t][0];
+ return powers[t]?.[0]||''
 }
 function practiceTick(){
  if(lesson()){
- if(training===7&&!flight)training=6;
- if(training===0&&dist(body(),hallGoal)<1.85)nextLesson();
- else if(training===2&&player.guard)nextLesson();
- else if(training===3&&!mist()&&player.drawn)nextLesson();
- else if(training===8&&dist(head,[0,6,-17])<4.3){nextLesson();brake()}
- if(training>=6&&trainingDummy){trainingDummy.hp=0;trainingDummy=null}
- if(training<6&&clock-lessonTime>15&&dist(body(),hallGoal)>16)resetDrill();
+ let t=task();
+ if(t==='Trial'&&linkAt&&!linked()){prepDrill();say('Chain reset · Try again',.95)}
+ if(t==='Walk'&&dist(body(),hallGoal)<1.85)nextLesson();
+ else if((t==='Guard'||t==='Follow'&&!followGuard())&&player.guard)nextLesson();
+ else if(t==='Blade'&&player.drawn)nextLesson();
+ else if(t==='Brake'&&!flight){actionNo--;prepDrill()}
+ if(!flightDrill()&&clock-lessonTime>15&&dist(body(),hallGoal)>16)resetDrill();
  return
  }
  let close=ports.find(([x,z,r,h])=>Math.hypot(head[0]-x,head[2]-z)<r+2&&abs(head[1]-h)<23);
@@ -1741,10 +1863,10 @@ function practiceTick(){
 }
 function fieldArt(){
  if(lesson()){
- let q=training===0?[0,.09,3]:[0,6,-17];
- if(training===0){ring(q,up,1.68,.064,gold,1.5);shine(mad(q,up,.18),gold,3.5,.54)}
- if(training>=6){
- for(let j=0;j<3;j++)ring(q,Z,4.08+j*.18,j===0?.139:.042,training===9?mint:gold,1.4,52,j===0?1:.66,clock*(j===1?1:-1));
+ let q=task()==='Walk'?[0,.09,3]:[0,5,-8];
+ if(task()==='Walk'){ring(q,up,1.68,.064,gold,1.5);shine(mad(q,up,.18),gold,3.5,.54)}
+ if(flightDrill()){
+ for(let j=0;j<3;j++)ring(q,Z,4.08+j*.18,j===0?.139:.042,finished()?mint:gold,1.4,52,j===0?1:.66,clock*(j===1?1:-1));
  shine(q,ice,5,.26)
  }
  for(let a of anchors){gem(a,.4,.85,ice,1.37);shine(a,ice,2,.73)}
@@ -2010,12 +2132,12 @@ function overlay(g,W,H,vp,vr=false){
  let m=wheel.index<0?'':metals[wheel.index+8*wheel.bank];
  rect(-w/2,top,w,h,'#020b1c99');
  for(let i=0;i<8;i++){
- let a=i*T/8,x=sin(a)*284,y=-cos(a)*225,sel=wheel.index===i,j=wheel.bank*8+i;
+ let a=i*T/8,x=sin(a)*284,y=-cos(a)*225,sel=wheel.index===i,j=wheel.bank*8+i;if(lesson()&&task()===metals[j])plate(x,y,170,69,'#6be7ff');
  plate(x,y,163,62,sel?'#ffd895':ink);
  txt(metals[j],x,y-8,21,sel?'#071726':white,'center',true);
  txt(vr?(sel?'Release Y':'•'):(wheel.bank?'Shift + ':'')+(i+1),x,y+15,14,sel?'#51422b':cream)
  }
- txt(m||'Allomancy',0,-32,33,cream,'center',true);
+ if(lesson()&&metals.includes(task()))txt(drillText(vr),0,-306,20,cream);txt(m||'Allomancy',0,-32,33,cream,'center',true);
  let words=m?powers[m][0].split(' '):['Aim','to','burn'],lines=[''];
  for(let s of words){if((lines.at(-1)+s).length>26)lines.push('');lines[lines.length-1]+=s+' '}
  lines.forEach((s,i)=>txt(s,0,6+i*21,16));
@@ -2025,11 +2147,12 @@ function overlay(g,W,H,vp,vr=false){
  if(!vr&&!flight){g.beginPath();g.arc(0,0,aim?6:2.6,0,T);g.strokeStyle='#0a1128a1';g.lineWidth=2;g.stroke();g.fillStyle=aim?amber:'#ffffffe0';g.fill()}
  let hint='',b=boss();
  if(lesson()){
- plate(0,btm-72,clamp(drillText(vr).length*10.5+57,441,853),78);
- txt('SKY HALL     /     '+(training===9?'COMPLETE':(training+1)+' OF 9'),0,btm-89,13,cream,'center',false,700);
- txt(drillText(vr),0,btm-60,20);
- let q=training===0?hallGoal:training<6?[0,1,-10]:[0,6,-17];
- if(!(mist()&&(training===4||training===5))&&dot(unit(flat(sub(q,head))),unit(flat(forward)))<.58&&[0,1,4,5,8].includes(training))caption(dot(sub(q,head),cross(forward,up))>0?'Turn right   ›':'‹   Turn left',top+50,cream)
+ let row=lessons[levelNo],info=drillInfo(),line=drillText(vr),title=row?kit[0]+'   /   LV '+(levelNo+1)+'   '+row[0]+'   ·   '+(actionNo+1)+' of '+(row.length-1):kit[0]+'   /   Training complete';
+ let wide=clamp(max(info.length*8.5,line.length*10.2,title.length*8.1)+64,438,1050);
+ plate(0,btm-80,wide,info?101:79);txt(title.toUpperCase(),0,btm-(info?108:97),14,cream,'center',false,700);
+ txt(line,0,btm-(info?80:67),20);if(info)txt(info,0,btm-52,16,pale);
+ let q=task()==='Walk'?hallGoal:trainingDummy?.p;
+ if(q&&['Trial','Strike','Walk','Zinc','Iron','Gravitation','Follow','Chromium','Malatium','Division','Adhesion','Cohesion','Abrasion','Transformation','Nicrosil','Transportation'].includes(task())&&dot(unit(flat(sub(q,head))),unit(flat(forward)))<.58&&alertTime<=0)caption(dot(sub(q,head),cross(forward,up))>0?'Turn right   ›':'‹   Turn left',top+50,cream)
  }else if(explore()){
  if(clock<showHelp)hint=vr?'RT   Point to fly    ·    A   Brake    ·    B   Menu':'Click to fly    ·    Space to brake    ·    T for tutorial';
  if(course&&!flight?.braked&&dist(head,gates[waypoint])<85){let d=sub(gates[waypoint],head),a=atan2(dot(d,cross(forward,up)),dot(d,forward));if(abs(a)>.55)txt(a>0?'›':'‹',Math.sign(a)*min(351,w*.36),0,34,cream)}
@@ -2050,7 +2173,11 @@ function overlay(g,W,H,vp,vr=false){
  if(!field()&&(p.hp<100||living().length||castTime>clock)){
  let x=34-w/2;bar(x,btm-46,141,p.hp/100,'#ff7156');bar(x,btm-37,141,p.power/100,mist()?amber:aqua);if(p.charge===100)txt('X   Flare',x,btm-66,15,cream,'left')
  }
- if(lesson()&&alertTime>0&&training!==4&&training!==5)caption(alertText,top+47);
+ if(lesson()&&alertTime>0)caption(alertText,top+47);
+ if(flight&&(flight.gear>1||p.power<99)){
+ let x=0,y=btm-(lesson()?169:105);
+ plate(x,y,196,42);txt((flight.gear>1?flight.gear===2?'BOOST  ·  ':'SURGE  ·  ':'')+(mist()?'Reserve ':'Stormlight ')+Math.ceil(p.power)+'%',x,y-5,15,aqua);bar(x-85,y+9,170,p.power/100,aqua)
+ }
  }else if(mode==='story'){
  let [who,line]=dialogue[0],s=speaker(),pos=s?screen(s):[0,0,1],opts=dialogue.length>1?['Continue']:answers;
  let rows=[''],width=vr?616:584;
@@ -2090,6 +2217,7 @@ function overlay(g,W,H,vp,vr=false){
  }
  txt((vr?'RT':'Enter')+'   '+(dead?'Retry':done?'Title screen':'Resume')+(done?'':'         '+(vr?'LT':'Q')+'   Title screen'),0,302,22,cream)
  }
+ let mic=notebook.hud();if(mic)caption(mic,top+102,notebook.alive()?'#ff9887':cream);
  g.restore()
 }
 function lock(){
@@ -2120,7 +2248,7 @@ function direction(){let x=+!!keys.KeyD-+!!keys.KeyA,z=+!!keys.KeyW-+!!keys.KeyS
 addEventListener('keydown',e=>{
  if(mode==='home'||session||e.ctrlKey||e.metaKey||e.altKey)return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
- if(e.repeat)return;keys[e.code]=true;
+ if(e.repeat)return;if(e.code==='KeyN'){notebook.toggle();return}keys[e.code]=true;
  if(e.code==='KeyP'||e.code==='Escape'){if(e.code!=='Escape'||!document.pointerLockElement)pause();return}
 
  if(mode==='fight'&&mist()&&/^Digit[1-8]$/.test(e.code)){burn(+e.code.slice(-1)-1+(e.shiftKey?8:0));return}
@@ -2135,7 +2263,8 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{delete keys[e.code];if(!session&&e.code==='KeyC')releaseWheel();if(!session&&e.code==='KeyR')guard(false);if(!session&&e.code==='KeyJ')leftHeld=false});
 addEventListener('blur',()=>{if(!session&&mode==='fight')pause();keys={};leftHeld=false;mouseDrag=false});
 function desktop(t){
- if(session)return;let dt=clamp((t-frameTime)*.001,0,.05);frameTime=t;
+ if(session)return;
+ if($('journal').open&&frameTime&&t-frameTime<160){requestAnimationFrame(desktop);return}let dt=clamp((t-frameTime)*.001,0,.05);frameTime=t;
  if(mode!=='home'){
  yaw+=(+!!keys.ArrowRight-+!!keys.ArrowLeft)*dt*2.17;pitch=clamp(pitch+(+!!keys.ArrowUp-+!!keys.ArrowDown)*dt*1.36,-1.22,1.22);desktopHands();
  if(mode==='fight')walk(+!!keys.KeyD-+!!keys.KeyA,+!!keys.KeyW-+!!keys.KeyS,dt);
@@ -2185,11 +2314,11 @@ function controls(frame,pose,dt){
  xrInputs={};for(let s of session.inputSources)if(s.gamepad)xrInputs[s.handedness]=s;
  let L=xrInputs.left?.gamepad,R=xrInputs.right?.gamepad;
  function pressed(g,i){return !!(g?.buttons[i]?.pressed||g?.buttons[i]?.value>.68)}
- let now={rt:pressed(R,0),rg:pressed(R,1),lt:pressed(L,0),lg:pressed(L,1),a:pressed(R,4),b:pressed(R,5),x:pressed(L,4),y:pressed(L,5)};
- let tap=k=>now[k]&&!xrButtons[k];
+ let now={note:pressed(R,3),rt:pressed(R,0),rg:pressed(R,1),lt:pressed(L,0),lg:pressed(L,1),a:pressed(R,4),b:pressed(R,5),x:pressed(L,4),y:pressed(L,5)};
+ let tap=k=>now[k]&&!xrButtons[k];if(tap('note'))notebook.toggle();
  let ax=g=>g?.axes||[],la=ax(L),ra=ax(R),x=la[la.length-2]||0,z=-(la[la.length-1]||0),turn=ra[ra.length-2]||0;
  let angle=+$('turnOption').value;
- if(!wheel&&!(mist()&&now.y)&&mode==='fight'&&L&&R&&(angle?abs(turn)>.69&&!stickLock:abs(turn)>.18)){
+ if(!wheel&&!now.note&&!(mist()&&now.y)&&mode==='fight'&&L&&R&&(angle?abs(turn)>.69&&!stickLock:abs(turn)>.18)){
  trackingYaw+=angle?Math.sign(turn)*PI*angle/180:turn*dt*2.1;tracking=sub(head,rot(local,trackingYaw));forward=rot(face,trackingYaw);stickLock=true;oldSword=null
  }
  let vert=ra[ra.length-1]||0;if(abs(turn)<.3&&(mode!=='metals'||abs(vert)<.3))stickLock=false;
@@ -2210,7 +2339,7 @@ function controls(frame,pose,dt){
  if(tap('rt'))primary();
  if(tap('lt'))cast(0);if(tap('lg'))cast(1);if(tap('x'))special();
  if(tap('a')){
- if(lesson()&&training===9)switchField('sky');
+ if(finished())switchField('sky');
  else if(!field()&&nearby)interact();
  else if(!brake()){let u=unit(flat(forward)),v=add(mul(u,z),mul(cross(u,up),x));blink(len(v)>.2?v:u,2.93)}
  }
@@ -2244,6 +2373,271 @@ function xrFrame(t,frame){
  draw(view.projectionMatrix,mat(view.transform.inverse.matrix,origin),k.height,k)
  }
 }
+
+// Notes remain in this browser. Only an explicitly paired session shares new clips.
+const notebook=(()=>{
+ const el=id=>document.getElementById('nt'+id),out=(id,v)=>el(id).textContent=v;
+ const quest=/OculusBrowser|Quest|Android/i.test(navigator.userAgent);
+ let db,items=[],urls=new Map(),record=null,busy=false,started=0,timer,ticket=0,flash='',until=0,liveFile,writes=Promise.resolve(),jobs=Promise.resolve(),model,worker,workerURL;
+ let peer,conn,host=false,paired=false,pin='',expiry,attempt=0;
+ const stamp=()=>Date.now(),alive=()=>record?.state==='recording',fresh=()=>crypto.randomUUID();
+ function message(t){out('State',t);flash=t;until=stamp()+3500}
+ function hud(){
+ if(alive())return '●  REC   '+Math.min(30,Math.floor((stamp()-started)/1000))+'s   ·   '+(session?'Click right stick':'N')+' to stop';
+ return busy?'Opening microphone…':stamp()<until?flash:''
+ }
+ function context(){
+ if(mode==='home')return 'Menu · '+kits[selected][0];
+ let label=lesson()?'Sky Hall L'+Math.min(lessons.length,levelNo+1)+' · '+task():explore()?'Stormreach · '+(lastSpot||'Open sky'):worlds[level]+' · '+missions[step]?.[0];
+ return [kit[0],label,session?'VR':'Desktop','XYZ '+head.map(Math.round).join(', '),flight?(flight.braked?'Hover':'Flight '+flight.gear):'Ground'].join('  /  ')
+ }
+ let ready=new Promise(resolve=>{
+ try{let req=indexedDB.open('bellfall.playtest',1);
+ req.onupgradeneeded=()=>req.result.createObjectStore('clips',{keyPath:'id'});
+ req.onsuccess=()=>{db=req.result;let q=db.transaction('clips').objectStore('clips').getAll();
+ q.onsuccess=()=>{items=q.result;resolve()};q.onerror=()=>{db=null;resolve()}};
+ req.onerror=req.onblocked=()=>resolve()
+ }catch{resolve()}
+ }).then(()=>{if(!db)out('Info','Storage unavailable. Download clips before closing.');draw()});
+ async function storeNote(a,remove=false){
+ if(!db)return false;
+ return new Promise(resolve=>{try{let tx=db.transaction('clips','readwrite'),s=tx.objectStore('clips');
+ if(remove)s.delete(a.id);else s.put({...a,status:'',working:false});
+ tx.oncomplete=()=>resolve(true);tx.onabort=tx.onerror=()=>resolve(false)
+ }catch{resolve(false)}})
+ }
+ function save(blob,name){
+ let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ }
+ function print(a){return new Date(a.time).toLocaleString()+'  |  '+a.where+'\r\n'+(a.summary||'Awaiting transcript')+'\r\n'+(a.text?'Transcript — '+a.text+'\r\n':'')+'\r\n'}
+ function exportText(){return 'BELLFALL  /  PLAYTEST NOTES\r\n\r\n'+items.slice().sort((a,b)=>a.time-b.time).map(print).join('')}
+ function append(a){
+ if(!liveFile||!a.summary)return;
+ let file=liveFile,line=print(a);
+ writes=writes.then(async()=>{
+ let before=await file.getFile(),io=await file.createWritable({keepExistingData:true});
+ try{await io.seek(before.size);await io.write((before.size?'\r\n':'BELLFALL  /  PLAYTEST NOTES\r\n\r\n')+line);await io.close()}
+ catch(e){await io.abort().catch(()=>{});throw e}
+ out('FileInfo','Appended to '+file.name)
+ }).catch(()=>{liveFile=null;out('File','Start live .txt');out('FileInfo','Could not append. Download the notebook instead.')})
+ }
+ el('File').hidden=!window.showSaveFilePicker;
+ el('File').onclick=async()=>{
+ if(liveFile){liveFile=null;out('File','Start live .txt');out('FileInfo','Live file stopped.');return}
+ try{let file=await window.showSaveFilePicker({suggestedName:'Bellfall-playtest-'+stamp()+'.txt',types:[{description:'Text',accept:{'text/plain':['.txt']}}]});
+ if((await file.getFile()).size){out('FileInfo','Select an empty text file for new entries.');return}
+ liveFile=file;out('File','Stop live file');out('FileInfo','New summaries will be appended to '+file.name)}
+ catch(e){if(e.name!=='AbortError')out('FileInfo','File access failed. Use Download .txt.')}
+ };
+ el('Text').onclick=()=>save(new Blob([exportText()],{type:'text/plain;charset=utf-8'}),'Bellfall-notes-'+stamp()+'.txt');
+ function node(tag,t){let x=document.createElement(tag);if(t!=null)x.textContent=t;return x}
+ function draw(){
+ if(!$('journal').open)return;
+ const box=el('List');box.replaceChildren();for(let [id,url] of urls)if(!items.some(a=>a.id===id)){URL.revokeObjectURL(url);urls.delete(id)}
+ el('Text').disabled=!items.length;
+ if(!items.length)box.append(node('p','Your first clip will appear here.'));
+ for(let a of items.slice().sort((a,b)=>b.time-a.time)){
+ let row=node('article'),line=node('div'),audio=node('audio');line.className='row';
+ row.append(node('small',new Date(a.time).toLocaleString()+'   ·   '+a.where));
+ if(a.summary)row.append(node('p',a.summary));
+ if(a.text){let d=node('details');d.append(node('summary','Transcript'),node('p',a.text));row.append(d)}
+ if(a.status||a.sent)row.append(node('div',a.status||'Received on PC'));
+ audio.controls=true;audio.preload='none';if(!urls.has(a.id))urls.set(a.id,URL.createObjectURL(a.blob));audio.src=urls.get(a.id);line.append(audio);
+ function button(t,f){let b=node('button',t);b.onclick=f;line.append(b)}
+ if(!a.text&&!a.working)button('Transcribe here',()=>transcribe(a));
+ if(paired&&!host)button('Send to PC',()=>send(a));
+ button('Save audio',()=>save(a.blob,'Bellfall-'+a.time+'.'+(a.blob.type.includes('mp4')?'m4a':a.blob.type.includes('wav')?'wav':a.blob.type.includes('ogg')?'ogg':'webm')));
+ button('Delete',async()=>{if(confirm('Delete this clip from this browser?')){items=items.filter(x=>x!==a);if(db&&!await storeNote(a,true))message('Could not remove the stored clip');draw()}});
+ row.append(line);
+ let edit=node('details'),field=node('textarea'),btn=node('button','Save summary');
+ field.value=a.summary||'';field.placeholder='Write a short playtest note';field.setAttribute('aria-label','Edit summary');
+ btn.onclick=async()=>{if(!field.value.trim())return;a.summary=field.value.trim();await storeNote(a);append(a);draw()};
+ edit.append(node('summary','Edit summary'),field,btn);row.append(edit);box.append(row)
+ }
+ }
+ function summarize(t){
+ let clean=t.replace(/\b(um+|uh+|you know)\b[,\s]*/gi,' ').replace(/\s+/g,' ').trim();
+ let sentences=clean.match(/[^.!?]+[.!?]*/g)||[clean],parts=sentences.map((s,i)=>({s:s.trim(),i,score:(/\b(fix|add|need|want|should|crash\w*|bug|can't|cannot|won't|doesn't|stuck|too|broken|change|make|love|hate|lag\w*|hard|please|improve)\b/i.test(s)?5:0)+(s.length>24?2:0)+(i===0?1:0)}));
+ let result=parts.sort((a,b)=>b.score-a.score).slice(0,clean.length<145?1:2).sort((a,b)=>a.i-b.i).map(a=>a.s).join(' ');
+ return result.length>200?result.slice(0,198).replace(/\s+\S*$/,'')+'…':result
+ }
+ function speechWorker(){
+ let pipe;
+ self.onmessage=async({data})=>{
+ try{
+ if(!pipe){
+ const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+ env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1;
+ pipe=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny.en',{device:'wasm',dtype:'q8'})
+ }
+ if(!data){self.postMessage({text:'Ready'});return}self.postMessage({progress:true});
+ let r=await pipe(data,{chunk_length_s:28,stride_length_s:4});
+ self.postMessage({text:r.text})
+ }catch(err){self.postMessage({error:err.message})}
+ }
+ }
+ function recognize(samples,a){
+ return new Promise((resolve,reject)=>{
+ if(!workerURL)workerURL=URL.createObjectURL(new Blob(['('+speechWorker.toString()+')()'],{type:'text/javascript'}));
+ worker??=new Worker(workerURL,{type:'module'});
+ let fail=()=>{clearTimeout(timeout);worker?.terminate();worker=null;reject(Error('Speech model unavailable. Check connection and retry.'))};
+ let timeout=setTimeout(fail,240000);worker.onerror=fail;
+ worker.onmessage=({data})=>{if(data.progress){a.status='Transcribing locally…';draw();return}if(data.error){fail();return}clearTimeout(timeout);resolve(data.text?.trim())};
+ worker.postMessage(samples,samples?[samples.buffer]:[])
+ })
+ }
+ el('Warm').onclick=()=>{
+ el('Warm').disabled=true;out('Model','Preparing English transcription · first load may take a minute…');
+ jobs=jobs.then(async()=>{
+ try{await recognize(null);out('Model','Whisper ready · Transcription runs here.')}
+ catch(e){out('Model',e.message)}
+ finally{el('Warm').disabled=false}
+ })
+ };
+ function transcribe(a){
+ if(a.working)return;
+ a.working=true;a.status='Waiting for local transcription…';draw();
+ jobs=jobs.then(async()=>{
+ if(!items.includes(a))return;
+ try{
+ let engine=new OfflineAudioContext(1,1,16000),decoded=await engine.decodeAudioData(await a.blob.arrayBuffer());
+ if(decoded.duration>60)throw Error('Import clips of up to 60 seconds.');
+ let samples=decoded.getChannelData(0).slice(),peak=0;for(let n of samples)peak=Math.max(peak,Math.abs(n));
+ if(peak<.003)throw Error('Quiet clip. Check the mic or enter a summary.');
+ a.status='Loading Whisper · first use downloads the model…';draw();let text=await recognize(samples,a);
+ if(!text)throw Error('No speech detected. Play the clip or enter a summary.');
+ if(!items.includes(a))return;
+ a.text=text;let auto=!a.summary;if(auto)a.summary=summarize(text);a.status='';a.working=false;
+ if(!await storeNote(a))a.status='Temporary only. Download before closing.';
+ if(auto)append(a)
+ }catch(e){a.status=e.message||'Could not transcribe. Play the clip or type a summary.'}
+ finally{a.working=false;draw()}
+ })
+ }
+ async function add(a,auto){
+ await ready;
+ let existing=items.find(x=>x.id===a.id);if(existing)return storeNote(existing);
+ items.push(a);let saved=await storeNote(a);
+ if(!saved){a.status='Temporary clip. Save audio before closing.';out('Info',a.status)}
+ if(auto)transcribe(a);draw();return saved
+ }
+ el('Import').onclick=()=>el('Audio').click();
+ el('Audio').onchange=async e=>{
+ let f=e.target.files[0];e.target.value='';if(!f)return;
+ if(f.size>8000000){message('Choose a clip under 8 MB');return}
+ await add({id:fresh(),time:stamp(),where:'Imported clip',blob:f},true)
+ };
+ function stopTracks(s){s?.getTracks().forEach(t=>t.stop())}
+ function stop(){
+ ticket++;busy=false;clearTimeout(timer);
+ if(alive()){let stream=record.stream;record.stop();stopTracks(stream)}
+ }
+ async function toggle(check=false){
+ if(record){stop();return}if(busy){stop();message('Cancelled');return}
+ let id=++ticket,s;
+ try{
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('unsupported');
+ busy=true;message('Allow microphone access…');
+ s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
+ if(id!==ticket){stopTracks(s);return}
+ busy=false;
+ if(check){stopTracks(s);message('Microphone ready · Off');return}
+ let type=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+ let r=new MediaRecorder(s,{...(type?{mimeType:type}:{}),audioBitsPerSecond:32000}),pieces=[],where=context(),time=stamp(),vr=!!session,destination=paired&&!host?conn:null;
+ r.ondataavailable=e=>{if(e.data.size)pieces.push(e.data)};
+ r.onerror=()=>{stopTracks(s);message('Recording interrupted')};
+ r.onstop=async()=>{
+ clearTimeout(timer);stopTracks(s);record=null;out('Rec','● Record note');el('Rec').classList.remove('live');
+ let blob=new Blob(pieces,{type:r.mimeType||type||'audio/webm'});
+ if(!blob.size){message('Empty clip · try again');return}
+ let a={id:fresh(),time,where,blob},ok=await add(a,!vr&&!quest&&!destination);
+ message(ok?'Note saved on device':'Save audio before closing');
+ if(destination&&conn===destination&&paired)send(a)
+ };
+ started=time;r.start();record=r;timer=setTimeout(stop,30000);
+ out('Rec','■ Stop recording');el('Rec').classList.add('live');message('Recording · 30s limit')
+ }catch(e){stopTracks(s);busy=false;message(e.message==='unsupported'?'Recording unavailable in this browser':'Mic blocked · Check permissions in Notes')}
+ }
+ el('Mic').onclick=()=>toggle(true);el('Rec').onclick=()=>toggle();
+ window.addEventListener('pagehide',()=>{stop();disconnect()});
+
+ function sync(){
+ el('Host').hidden=el('Code').hidden=el('Join').hidden=!!peer;
+ el('Off').hidden=!peer;el('Accept').hidden=host||paired||!pin;
+ draw()
+ }
+ function disconnect(reason=''){
+ attempt++;clearTimeout(expiry);let prev=peer;conn=peer=null;paired=false;pin='';prev?.destroy();out('Pin','');out('Link',reason);sync()
+ }
+ function randomCode(length){return Array.from(crypto.getRandomValues(new Uint32Array(length)),n=>n%10).join('')}
+ async function send(a){
+ if(host||!paired||!conn?.open)return;
+ let dst=conn;
+ try{
+ if(a.blob.size>2000000)throw Error();
+ let bytes=await a.blob.arrayBuffer();if(dst!==conn||!paired)return;
+ dst.send({kind:'clip',id:a.id,time:a.time,where:a.where,type:a.blob.type,bytes});
+ message('Sending clip…');out('Link','Waiting for PC to save clip…')
+ }catch{message('Transfer failed · Clip kept here');out('Link','Save audio or retry from the notebook.')}
+ }
+ async function receive(c,d){
+ if(c!==conn||!d)return;
+ if(!host&&d.kind==='verify'&&!paired&&/^\d{4}$/.test(d.pin)){
+ pin=d.pin;out('Pin',pin);out('Link','Check these digits on your PC. Matching shares new recordings until disconnected.');sync();return
+ }
+ if(host&&d.kind==='accept'&&pin&&d.pin===pin){paired=true;clearTimeout(expiry);out('Link','Listening for new clips. Keep this page open.');out('Pin','');c.send({kind:'ok'});return}
+ if(!host&&d.kind==='ok'&&pin&&el('Accept').disabled){paired=true;clearTimeout(expiry);out('Pin','');out('Link','Connected · New recordings go to the paired PC.');sync();return}
+ if(!paired)return;
+ if(!host&&d.kind==='saved'){
+ let a=items.find(x=>x.id===d.id);if(a&&d.ok){a.sent=true;await storeNote(a)}
+ let status=d.ok?'Clip saved on PC':'PC storage full · Keep local audio';message(status);out('Link',status);draw();return
+ }
+ if(host&&d.kind==='clip'&&ArrayBuffer.isView(d.bytes))d.bytes=d.bytes.buffer.slice(d.bytes.byteOffset,d.bytes.byteOffset+d.bytes.byteLength);
+ if(!host||d.kind!=='clip'||!(d.bytes instanceof ArrayBuffer)||!d.bytes.byteLength||d.bytes.byteLength>2000000||typeof d.type!=='string'||!/^audio\/(webm|mp4|ogg|wav)/.test(d.type)||typeof d.id!=='string'||!/^[a-f0-9-]{36}$/.test(d.id)||!Number.isFinite(d.time))return;
+ let ok=await add({id:d.id,where:String(d.where).slice(0,180),blob:new Blob([d.bytes],{type:d.type}),time:d.time},true);
+ if(c.open)c.send({kind:'saved',id:d.id,ok});out('Link','Clip received · Listening for more.')
+ }
+ function attach(c){
+ if(conn){c.close();return}
+ conn=c;
+ c.on('data',d=>receive(c,d));c.on('close',()=>{if(conn===c)disconnect('Link closed. Saved clips are still available.')});
+ c.on('error',()=>{if(conn===c)disconnect('Transfer interrupted. Pair again or save audio.')});
+ c.on('open',()=>{
+ if(c!==conn)return;
+ if(host){pin=randomCode(4);out('Pin',pin);out('Link','Check that your headset shows the same four digits.');c.send({kind:'verify',pin})}
+ })
+ }
+ async function start(asHost){
+ let code=asHost?randomCode(10):el('Code').value.replace(/\s/g,'');
+ if(!/^\d{10}$/.test(code)){out('Link','Enter the ten digits displayed by your PC.');return}
+ disconnect('Connecting…');let seq=attempt;
+ host=asHost;el('Accept').disabled=false;
+ try{
+ if(!window.Peer)await new Promise((ok,no)=>{let js=node('script');js.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';js.onload=ok;js.onerror=no;document.head.append(js)});
+ if(attempt!==seq)return;
+ const id='bellfall-voice-v1-'+code;
+ peer=host?new Peer(id,{secure:true}):new Peer({secure:true});sync();
+ expiry=setTimeout(()=>disconnect('Code expired. Start again.'),180000);
+ peer.on('error',()=>{if(seq===attempt)disconnect('Could not pair. Check the code and Wi-Fi or transfer saved audio by USB.')});
+ peer.on('connection',c=>{if(!host||seq!==attempt||paired)c.close();else attach(c)});
+ peer.on('open',()=>{
+ if(attempt!==seq)return;
+ if(host){out('Pin',code.slice(0,5)+' '+code.slice(5));out('Link','Enter this private code on the headset within 3 minutes.')}
+ else attach(peer.connect(id,{reliable:true,serialization:'binary'}))
+ })
+ }catch{if(seq===attempt)disconnect('Pairing unavailable. Save audio and import it on the PC.')}
+ }
+ el('Accept').onclick=()=>{if(conn?.open&&pin&&!host){el('Accept').disabled=true;conn.send({kind:'accept',pin})}};
+ el('Host').onclick=()=>start(true);el('Join').onclick=()=>start(false);el('Off').onclick=()=>disconnect('Disconnected');
+ function open(){if(!$('journal').open)$('journal').showModal();draw()}
+ el('Close').onclick=()=>{$('journal').close();if(location.hash==='#notes')history.replaceState(null,'',location.pathname+location.search)};
+ $('journal').onclose=()=>{stop();el('List').replaceChildren();urls.forEach(x=>URL.revokeObjectURL(x));urls.clear()};
+ $('notes').onclick=open;
+ window.addEventListener('hashchange',()=>{if(mode==='home'&&location.hash==='#notes')open()});if(location.hash==='#notes')open();
+ return {toggle,stop,hud,alive}
+})();
+
 requestAnimationFrame(desktop);
 </script></body></html>
+
 
