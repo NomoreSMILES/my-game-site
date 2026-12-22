@@ -3,7 +3,7 @@ import {installGeo,geoEditor,validateGeo,geoChallenge,advanceGeo,createGeo} from
 import {joinCard} from './join-card.js';
 import {createFinal,advance} from '../finale.js?v=stride1';
 import {deck,deckControls} from '../expedition.js?v=timer10';
-import {mountArtist} from './artist.js?v=clock2';
+import {mountArtist} from './artist.js?v=studio1';
 let stopArtist=null;
 import {mountScene} from '../closet.js?v=stride1';
 import {tiers,badge} from '../relics.js?v=noodles11';
