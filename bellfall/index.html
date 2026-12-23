@@ -87,6 +87,7 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <div id="ntList"></div></section></dialog>
 <dialog id="motionPanel"><h2>Movement</h2>
 <label>Flight speed<select id="paceOption"><option value="0">Easy</option><option value="1" selected>Cruise</option><option value="2">Swift</option></select></label>
+<label>Mouse speed<select id="mouseOption"><option value=".5">Very slow</option><option value=".75">Slow</option><option value="1" selected>Normal</option><option value="1.4">Fast</option><option value="2">Very fast</option></select></label>
 <label>Quest turning<select id="turnOption"><option value="30">Snap 30°</option><option value="45">Snap 45°</option><option value="0">Smooth</option></select></label>
 <label>Quest walking direction<select id="headingOption"><option value="head">Where you look</option><option value="hand">Left controller</option></select></label>
 <label>Quest comfort shading<select id="shadeOption"><option value="on">Dim edges while flying</option><option value="off">Off</option></select></label>
@@ -95,8 +96,12 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <p><b>Duel</b> challenges Veyr in the Glass Court. He blocks repeated attacks, changes direction mid-swing and fights faster below half health. Cross swords to block, move your blade into a cut to parry, or squeeze Guard just before impact. Release Guard to counter. In the duel, right trigger attacks instead of flying. After the fight press right trigger or Enter for a rematch.</p>
 <table><thead><tr><th>Action</th><th>Quest</th><th>Desktop</th></tr></thead><tbody>
 <tr><td>Move / turn</td><td>Left / right stick</td><td>WASD / mouse</td></tr>
-<tr><td>Flight / redirect</td><td>Point right, tap trigger</td><td>Aim and click</td></tr>
-<tr><td>Brake / hover</td><td>A</td><td>Space</td></tr>
+<tr><td>Sprint</td><td>Click left stick</td><td>Shift</td></tr>
+<tr><td>Jump / dodge</td><td>A / A while moving</td><td>Space / Space while moving</td></tr>
+<tr><td>Fly / steer</td><td>Point right, trigger</td><td>Click / hold W</td></tr>
+<tr><td>Boost</td><td>Double-tap trigger</td><td>Hold Shift</td></tr>
+<tr><td>Hover</td><td>A</td><td>Space or S</td></tr>
+<tr><td>Rise / sink in hover</td><td>Right stick up / down</td><td>Space / Shift</td></tr>
 <tr><td>Attack</td><td>Right trigger at foe</td><td>Click at foe or J</td></tr>
 <tr><td>Guard</td><td>Right grip</td><td>Right click</td></tr>
 <tr><td>Push / Pull or Surges</td><td>Left trigger / grip</td><td>Q / E</td></tr>
@@ -104,10 +109,10 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <tr><td>Interact / talk</td><td>A</td><td>F</td></tr>
 <tr><td>Replies</td><td>Right / left trigger</td><td>Enter / Q</td></tr>
 <tr><td>Voice note</td><td>Click right stick</td><td>N</td></tr><tr><td>Pause / map</td><td>Menu or B</td><td>P</td></tr></tbody></table>
-<p><b>Flight</b> uses Gravitation and is available to Windrunners and Skybreakers. Tap once to cruise. Double or triple tap in the same direction to boost. Faster speeds spend more Stormlight. Tap once to return to cruise, hold to steer, brake to hover and aim down to land. Look around freely after releasing. To dodge on foot use Space or A. X flares at full charge.</p>
+<p><b>Flight</b> uses Gravitation and is available to Windrunners and Skybreakers. Tap once to cruise. Double or triple tap in the same direction to boost. Faster speeds spend more Stormlight. Tap once to return to cruise, hold to steer, brake to hover and aim down to land. Look around freely after releasing. On foot, Space or A jumps, dodges while you move and steps back from a nearby foe. X flares at full charge.</p>
 <p><b>Edgedancers and Dustbringers</b> cast Abrasion to glide. Steer with the left stick or WASD. Guard or cast again to stop.</p>
 <p><b>Mistborn</b> throw coins with the right trigger or click. Drop one at your feet by aiming down. Steel pushes off a grounded coin or metal anchor. Aim at one coin to Pull it, aim into empty space to recall the whole pouch, or walk over a coin to pick it up. You carry 12 per chapter. Hold left grip or E after a toss to lock onto a coin. Steer with the left stick or WASD and release to launch. Tap to Pull instead. In a metal lesson, tap Y near the target to burn the suggested metal. Aim either hand at a nearby enemy to use Chromium and Nicrosil. Hold C or Y, aim the mouse or right stick and release to burn a metal. While holding, tap right click or right grip for the second set. On desktop 1–8 burn the first set instantly, Shift + 1–8 the second.</p>
-<p><b>Radiants</b> summon or dismiss their spren blade with C or Y. Use the left hand to aim Surges. Raise guard just before impact for a parry.</p>
+<p><b>Radiants</b> summon or dismiss their spren blade with C or Y. Attacking also summons it. Use the left hand to aim Surges. Raise guard just before impact for a parry.</p>
 <p><small>Bellfall is an unofficial, noncommercial fan game inspired by Brandon Sanderson’s Mistborn and The Stormlight Archive. The story, characters and art are original. Powers and travel between worlds are adapted for play.</small></p>
 <form method="dialog"><button class="soft primary">Got it</button></form></dialog>
 <button id="return" class="soft" hidden>Change path</button>
@@ -1283,7 +1288,8 @@ function draw(proj,viewM,h,viewport){
 }
 function renderScreen(){
  renderer.setRenderTarget(null);renderer.setViewport(0,0,view.width,view.height);renderer.clear();
- scene();let proj=persp(mode==='home'?1.026:1.27,ratio),vm=look(head,forward);
+ let gaze=shake>.01&&mode!=='home'?dir(yaw+sin(clock*83+storyAge*97)*shake*.011,pitch+cos(clock*67+storyAge*113)*shake*.013):forward;
+ scene();let proj=persp(mode==='home'?1.026:1.27,ratio),vm=look(head,gaze);
  draw(proj,vm,view.height);
  ctx.clearRect(0,0,winW,winH);if(mode!=='home')overlay(ctx,winW,winH,mat(proj,vm))
 }
@@ -1381,7 +1387,7 @@ let martial=false,bladeVelocity=0,duelResult='',duelHits=0,duelParries=0;
 const duel=()=>zone==='duel';
 let zone='sky',flight=null,walkSpeed=[0,0,0],wheel=null,training=0,lessonTime=0,lessonHit=false,waypoint=0,lapStart=0,lapCount=0,lapBest=0,visited=new Set(),lastSpot='',course=false,showHelp=0,castName='',castTime=0,showAnchor=0,focusActor=null;
 const lesson=()=>zone==='hall',explore=()=>zone==='sky',field=()=>zone!=='story',lash=()=>selected===1||selected===2,canFly=()=>lash();
-const prefs=['paceOption','turnOption','headingOption','shadeOption'];
+const prefs=['mouseOption','paceOption','turnOption','headingOption','shadeOption'];
 for(let id of prefs){try{let x=localStorage.getItem('bf.'+id);if(x!==null)$(id).value=x}catch{}$(id).onchange=()=>{try{localStorage.setItem('bf.'+id,$(id).value)}catch{}}}
 $('motion').onclick=()=>$('motionPanel').showModal();
 function setZone(z){
@@ -1604,8 +1610,11 @@ function finale(){
  ['One year later',e===3?'You count seventy-eight people safely home. Each week a letter arrives in the till. This week it contains a drawing of a room with the walls knocked out and a view of the river.':e===1?'Father takes the door off her room and turns it into a writing desk. Tonight a wet envelope slides underneath. The stamp shows a city neither of you has ever seen.':'Nera moves out the next day. Every night she takes a lantern down to the docks. Tonight, for the first time, a light answers.'],
  ['A line in the margin',flags.words?'“I missed you too. You could have said that a little sooner.”':'“I bought you a longer blanket. Just in case.”']],()=>{change('end');try{localStorage.removeItem(slot())}catch{}},['Close the letter'])
 }
-let lastAction=0;
-function change(s){letGo(true);oldSword=null;bladeVelocity=0;if(player?.skate&&s!=='fight')stopGlide();wheel=null;walkSpeed=[0,0,0];if(flight)flight.source=null;mode=s;storyAge=0;lastAction=performance.now();leftHeld=rightHeld=false;player.guard=false;keys={};$('return').hidden=!!session||!['pause','dead','end'].includes(s)}
+let lastAction=0,hitStop=0,shake=0,sprint=false;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+// Freeze the world for a few frames on contact. The desktop view also kicks; a headset view never does.
+function impact(k){hitStop=max(hitStop,.035+.05*k);if(!session&&!calm.matches)shake=max(shake,k)}
+function change(s){hitStop=0;letGo(true);oldSword=null;bladeVelocity=0;if(player?.skate&&s!=='fight')stopGlide();wheel=null;walkSpeed=[0,0,0];if(flight)flight.source=null;mode=s;storyAge=0;lastAction=performance.now();leftHeld=rightHeld=false;player.guard=false;keys={};$('return').hidden=!!session||!['pause','dead','end'].includes(s)}
 
 function advance(alt=false){
  // A click or trigger pull left over from the fight must not dismiss the screen it ended on.
@@ -1711,14 +1720,14 @@ function incoming(n,e,blockable=true,projectile=false){
  if(p.guard&&blockable){
  if(lesson()&&task()==='Guard')nextLesson();
  
- if(p.parry>0){parries++;p.riposte=1.7;p.iFrame=.32;charge(27);p.power=min(100,p.power+22);
+ if(p.parry>0){impact(.7);parries++;p.riposte=1.7;p.iFrame=.32;charge(27);p.power=min(100,p.power+22);
  if(e&&e.hp>0){e.wind=0;e.stun=e.kind==='boss'?.93:1.65;e.open=1.5;hurt(e,projectile?36:15,ice);if(projectile)line(handR.p,center(e),ice,.038)}
  say(projectile?'Bolt returned':'Perfect parry   ·   Counter now',1.22);chime(622);pulse('right',1,85);sparksAt(mad(handR.p,forward,.39),ice,21);return}
  n*=.24;tone(182,.16,.08,'triangle',76);charge(5)
  }
  if(p.armor>0){n*=.23;if(e)hurt(e,19,ice)}
  if(p.flare&&kit===kits[0])n*=.5;else if(p.pewter)n*=.72;
- p.hp=max(0,p.hp-n);flashHit=.36;p.iFrame=.44;pulse('left',.7,100);tone(127,.31,.18,'sawtooth',39);
+ p.hp=max(0,p.hp-n);p.lastHit=clock;impact(1);flashHit=.36;p.iFrame=.44;pulse('left',.7,100);tone(127,.31,.18,'sawtooth',39);
  if(lesson())p.hp=max(p.hp,30);
  if(p.hp<=0){duelResult='Defeat';change(duel()?'result':'dead');tone(163,1.8,.09,'triangle',40)}
 }
@@ -1866,11 +1875,19 @@ function glide(dt){
 }
 
 function attack(physical=false,contact=null){
- let p=player;if(mode!=='fight'||p.cd>0||p.guard)return;
-
+ let p=player;if(mode!=='fight')return;
+ if(p.guard&&p.riposte>0&&!session&&!physical)guard(false);
+ if(p.guard)return;
+ // Remember a press made slightly early instead of dropping it.
+ if(p.cd>0){if(!physical)p.queued=.32;return}
+ p.queued=0;
  if(mist()&&!physical){toss();return}
- if(!mist()&&!p.drawn){if(!p.needBlade||clock>p.needBlade){say(session?'Y to summon your blade':'C to summon your blade',1);p.needBlade=clock+1.2}return}
+ if(!mist()&&!p.drawn){cycle();p.cd=.16;p.queued=.3;return}
  if(!mist()&&atLock()){p.slash=.28;openLock(true);return}
+ if(!mist()&&!physical&&!session&&!p.landed){
+ let e=target(handR,4.9,.18),gap=e?dist(e.p,body()):0;
+ if(e&&gap>2.67&&gap<4.6&&abs(center(e)[1]-head[1])<1.94){p.lunge={e,t:.2};p.cd=.24;return}
+ }
  p.chain=p.combo>0?(p.chain+1)%3:0;p.combo=1.06;p.cd=physical?.255:.36;p.slash=.28;
  let crit=p.chain===2||p.riposte>0, c=crit?gold:kit===kits[0]?silver:ice;
  let focus=target(handR,34,.18);
@@ -1879,17 +1896,23 @@ function attack(physical=false,contact=null){
  if(close){
  if(e.master&&masterBlock(e,physical))return;
  hurt(e,(physical&&!mist()?clamp(18+bladeVelocity*5,26,61):physical?39:30)*(crit?1.65:1),c,true);if(crit){knock(e,.88);e.stun=max(e.stun,e.kind==='boss'?.19:.55);for(let v of living())if(v!==e&&dist(v.p,e.p)<2.96)hurt(v,19,gold,true)}
- tone(124,.15,.115,'triangle',47);pulse('right',.8,65)}
+ impact(crit?.8:.35);tone(124,.15,.115,'triangle',47);pulse('right',.8,65)}
  else if(!physical){if(e?.master){say('Close the gap  ·  within sword reach',.65);return}let b=mad(handR.p,handR.d,.14);if(mist()){fx(b,gold,.056,.19,'coin',q);tone(1277,.19,.043,'triangle',384)}line(b,q,mist()?gold:c,crit?.034:.016);fx(q,c,.28,.19);if(e)hurt(e,crit?32:18,c,true);pulse('right',.28,31)}
  if(lesson()&&e&&e===trainingDummy&&(task()==='Strike'||task()==='Follow'&&followGuard()))nextLesson();
  if(p.riposte)p.riposte=0;
  tone(criticalFreq(crit),.19,.048,'triangle',82)
 }
+// Close the last couple of metres so a swing aimed at a foe connects.
+function lungeTick(dt){
+ let p=player,g=p.lunge,gap=dist(g.e.p,body());g.t-=dt;
+ if(g.t>0&&gap>2.2&&g.e.hp>0){move(mul(unit(sub(g.e.p,body())),min(gap-2.1,dt*17)));return}
+ p.lunge=null;p.cd=0;p.landed=true;attack();p.landed=false
+}
 function criticalFreq(k){return k?925:534}
 function blink(v,d,kind='blink'){
  let p=player,old=body(),q=bound(mad(old,unit(flat(v)),d));
  if(kind==='blink'&&p.blink>0)return;
- if(kind==='blink')p.blink=1.38;
+ if(kind==='blink')p.blink=1.05;
  let delta=sub(q,old);move(delta);p.iFrame=.37;oldSword=null;
  if(kit[0]==='Edgedancer')p.hp=min(100,p.hp+5);
  tone(120,.24,.067,'sine',637);fx(old,ice,1.34,.29);fx(q,ice,1.18,.24);pulse('left',.29,40);weakTime=.135;
@@ -1901,7 +1924,7 @@ function shiftHeight(h){
 
 
 function launch(speed){
- let p=player;p.rise=speed;p.airtime=.01;p.iFrame=.65;oldSword=null;fx(body(),ice,3);pulse('left',.58,82)
+ let p=player;p.hop=false;p.rise=speed;p.airtime=.01;p.iFrame=.65;oldSword=null;fx(body(),ice,3);pulse('left',.58,82)
 }
 function landLash(){
  let p=player;p.airtime=p.rise=0;let y=max(0,floorAt(head[0],head[2]));shiftHeight(y-p.height);p.height=y;oldSword=null;weakTime=.11;fx(body(),ice,2.83,.41);p.iFrame=.32;
@@ -2171,7 +2194,9 @@ function enemyTick(e,dt){
  if(big){e.ring=(e.ring??3.47)-dt;if(e.ring<=0){
   e.ring=rage?4.4:6.3;zones.push({p:body(),r:rage?2.37:1.87,time:1.62,owner:e});tone(98,.94,.124,'sine',177);say('Move out of the red ring',1.33)
  }}
- if(e.wait<=0&&((mage&&!player.copper)||(!mage&&d<=reach)||(big&&d>4.76&&!player.copper))){
+ // Swordsmen and casters each take turns, so a parry is always readable.
+ let busy=!big&&living().some(f=>f!==e&&f.wind>0&&f.kind!=='boss'&&(f.kind==='seer')===mage);
+ if(e.wait<=0&&!busy&&((mage&&!player.copper)||(!mage&&d<=reach)||(big&&d>4.76&&!player.copper))){
   e.act=mage||d>reach?'bolt':'cut';e.span=e.act==='bolt'?1.12:rage?.64:big?.95:e.kind==='guard'?1.02:.79;e.wind=e.span;
   if(e.act==='cut')tone(155,.31,.052,'triangle',248)
  }else if(!e.pin){
@@ -2211,7 +2236,7 @@ function vertical(dt){
  if(p.rise||p.height>y+.46||p.airtime){
  p.airtime+=dt;p.rise-=13.7*dt;
  let f=p.height+p.rise*dt;
- if(f<=y){p.pull=null;if(p.airtime>.88)landLash();else{p.rise=p.airtime=0;shiftHeight(y-p.height);p.height=y}}
+ if(f<=y){p.pull=null;p.hop=false;if(p.airtime>.88)landLash();else{p.rise=p.airtime=0;shiftHeight(y-p.height);p.height=y}}
  else{shiftHeight(f-p.height);p.height=f}
  }else if(y!==p.height){shiftHeight(y-p.height);p.height=y}
 }
@@ -2222,7 +2247,9 @@ function sail(dt){
  if(boatZ<=-45){ride=0;proceed();resetPose()}
 }
 function tick(dt){
- storyAge+=dt;clock+=dt;
+ const raw=dt;storyAge+=dt;
+ if(hitStop>0){hitStop-=dt;dt*=.1}
+ clock+=dt;
  if(mode!=='fight')return;
  if(handLost||wheel)return;
  
@@ -2236,11 +2263,17 @@ function tick(dt){
  if(p.skate){glide(dt);if(!lesson()&&!p.flare)p.power=max(0,p.power-dt*4.8)}
  for(let k of ['form','echo','vision','future','aug','tin','pewter','copper','cd','parry','armor','iFrame','blink','slash','combo','flare','riposte','buffer'])p[k]=max(0,p[k]-dt);
  for(let cds of p.cooldowns)for(let i=0;i<2;i++)cds[i]=max(0,cds[i]-dt);
+ if(p.lunge)lungeTick(dt);
+ if(p.queued>0){p.queued-=dt;if(p.cd<=0&&!p.guard)attack()}
+ if(p.dodgeQueue>0){p.dodgeQueue-=dt;if(p.blink<=0){p.dodgeQueue=0;dodge(p.dodgeDir)}}
+ if(mode!=='fight')return;
+ // Wounds close slowly once nobody has landed a hit for a while.
+ if(!field()&&clock-(p.lastHit||0)>6)p.hp=min(100,p.hp+dt*4);
  if(!p.skate&&!(flight?.gear>1))p.power=min(100,p.power+dt*(kit===kits[0]?4.6:5.1)*(flags.satchel?2:1));
  alertTime-=dt;weakTime-=dt;flashHit-=dt;if(double&&(double.time-=dt)<=0)double=null;
  if(clock>nextChime){tone([73.42,82.41,98,110][Math.floor(clock/4)%4],4,.042,'sine');tone(146.83,4,.019,'triangle');nextChime=clock+3.77}
- if(!mist()&&!duel()&&leftHeld&&(!canFly()||keys.KeyJ||!flight&&target(handR,34,.18)))attack();
- if(session)bladeTest(dt);
+ if(!mist()&&!duel()&&leftHeld&&(!canFly()||keys.KeyJ||!flight&&target(handR,foeReach(),.18)))attack();
+ if(session)bladeTest(raw);
  updateVfx(dt);
  for(let e of foes)if(e.hp>0){if(explore()){e.clock+=dt;e.hit=max(0,e.hit-dt);e.yaw=atan2(e.p[0]-head[0],head[2]-e.p[2]);e.open=max(0,e.open-dt);e.stun=max(0,e.stun-dt);e.pin=max(0,e.pin-dt);e.air=e.lift>0?1.93*sin(PI*e.lift/1.43):0;e.lift=max(0,e.lift-dt)}else enemyTick(e,dt*pace(e.p))}
  for(let b of bolts){
@@ -2286,28 +2319,37 @@ function steer(d,source){
 }
 function brake(){
  if(!flight)return false;
- flight.braked=true;flight.source=null;flight.vel=[0,0,0];pulse('right',.24,55);tone(380,.15,.036,'sine',130);
+ if(flight.braked)return true;
+ flight.held=false;flight.wait=true;flight.braked=true;flight.source=null;flight.vel=[0,0,0];pulse('right',.24,55);tone(380,.15,.036,'sine',130);
  flight.gear=1;flight.trigger=null;if(lesson()&&task()==='Brake')nextLesson();
  return true
 }
 function touchDown(){
- flight=null;player.airtime=player.rise=0;player.pull=null;oldSword=null;walkSpeed=[0,0,0]
+ flight=null;player.hop=false;player.airtime=player.rise=0;player.pull=null;oldSword=null;walkSpeed=[0,0,0]
 }
 function cruise(dt){
  let f=flight,p=player;
  if(!f)return;
  let steerNow=f.source==='right'?(session?xrButtons.rt:leftHeld):f.source==='left'?(session?xrButtons.lt:keys.KeyQ):false;
+ if(!keys.Space&&!keys.ShiftLeft)f.wait=false;
+ if(!keys.ShiftLeft){f.spent=false;if(f.held){f.held=false;f.gear=1}}
+ else if(!session&&!f.braked&&!f.wait&&!f.spent&&f.gear===1&&p.power>6){
+ f.held=true;f.gear=2;tone(600,.2,.033,'sine',1020);
+ if(lesson()&&task()==='Boost'&&forward[1]>.08)nextLesson()
+ }
  if(!steerNow)f.source=null;
- else f.dir=unit(session?(f.source==='left'?handL:handR).d:forward);
+ if(!session&&keys.KeyW&&!f.braked)f.dir=[...forward];
+ else if(steerNow)f.dir=unit(session?(f.source==='left'?handL:handR).d:forward);
  let maxV=(session?[5.2,10.2,18]:[10,19.5,31])[+$('paceOption').value];
  if(lesson())maxV=min(maxV,7.6);
  if(!explore())maxV=min(maxV,12.5);
  if(f.gear>1&&!f.braked){
  maxV*=[0,1,1.65,2.45][f.gear];
  p.power=max(0,p.power-dt*(f.gear===2?9:24));
- if(p.power===0){f.gear=1;f.trigger=null;say('Cruising  ·  Boost depleted',1.2)}
+ if(p.power===0){f.gear=1;f.held=false;f.spent=true;f.trigger=null;say('Cruising  ·  Boost depleted',1.2)}
  }
  if(!f.braked)f.vel=mix(f.vel,mul(f.dir,maxV),1-Math.exp(-dt*(session?5.4:8.4)));
+ else{let climb=session?f.climb||0:f.wait?0:+!!keys.Space-+!!keys.ShiftLeft;f.vel=mix(f.vel,[0,climb*(session?3.6:7.5),0],1-Math.exp(-dt*9))}
  let v=mul(f.vel,dt),steps=max(1,Math.ceil(len(v)/.23));
  for(let i=0;i<steps;i++){
  let delta=mul(v,1/steps),y=clamp(p.height+delta[1],0,explore()?139:lesson()?12.2:38),old=body();
@@ -2326,7 +2368,8 @@ function walk(x,z,dt){
  let v=add(mul(u,z),mul(cross(u,up),x)),l=len(v),gain=clamp((l-.15)/.85);
  if(hook){hook.steer=mul(v,gain);if(hook.latched)return}
  if(player.skate){player.skate.input=mul(v,gain);return}
- let speed=flight?(session?3.7:6.6):player.airtime?7.9:session?3.38:keys.ShiftLeft?7.46:4.86;
+ if(flight&&!flight.braked&&!session){if(z<0){brake();return}u=O;v=mul(cross(unit(flat(forward)),up),x);l=len(v);gain=clamp((l-.15)/.85)}
+ let speed=flight?(session?3.7:6.6):player.airtime&&!player.hop?7.9:session?(sprint?6.2:3.9):keys.ShiftLeft?7.46:4.86;
  let ideal=mul(unit(v),gain*gain*speed*(player.bubble?.inside?pace(body()):1));
  walkSpeed=mix(walkSpeed,ideal,1-Math.exp(-dt*(gain?12:21)));
  if(len(walkSpeed)>.01)move(mul(walkSpeed,dt))
@@ -2334,10 +2377,23 @@ function walk(x,z,dt){
 function evade(){
  if(finished()){switchField('sky');return}
  if(brake())return;
- blink(direction(),3.02)
+ leap(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD?direction():null)
 }
+// One button: dodge while moving, step back from a foe in reach, otherwise jump.
+function leap(v){
+ if(v||lesson()&&task()==='Dodge'){dodge(v||forward);return}
+ let foe=living().find(e=>e.kind!=='chime'&&dist(e.p,body())<3.4&&(duel()||!field()));
+ if(foe){dodge(sub(body(),foe.p));return}
+ let p=player;if(p.airtime||p.skate||hook||ride)return;
+ p.hop=true;p.rise=5.4;p.airtime=.01;tone(210,.13,.04,'sine',390);pulse('left',.2,30)
+}
+function dodge(v){
+ let p=player;if(p.blink>0){p.dodgeQueue=.25;p.dodgeDir=v;return}
+ blink(v,3.02)
+}
+function foeReach(){return explore()?8:34}
 function aimFlight(){
- return !duel()&&canFly()&&!target(handR,34,.18)&&!(lesson()&&!flightDrill())&&!atLock()
+ return !duel()&&canFly()&&!target(handR,foeReach(),.18)&&!(lesson()&&!flightDrill())&&!atLock()
 }
 function primary(){
  leftHeld=true;
@@ -2840,7 +2896,7 @@ function overlay(g,W,H,vp,vr=false){
  let q=task()==='Walk'?hallGoal:trainingDummy?.p;
  if(q&&['Trial','Strike','Walk','Zinc','Iron','Gravitation','Follow','Chromium','Malatium','Division','Adhesion','Cohesion','Abrasion','Transformation','Nicrosil','Transportation'].includes(task())&&dot(unit(flat(sub(q,head))),unit(flat(forward)))<.58&&alertTime<=0)caption(dot(sub(q,head),cross(forward,up))>0?'Turn right   ›':'‹   Turn left',top+50,cream)
  }else if(explore()){
- if(clock<showHelp)hint=!canFly()?(mist()?(vr?'RT toss   ·   LT push   ·   Left grip pull':'Click toss   ·   Q push   ·   E pull'):[3,4].includes(selected)?((kit[1]==='Abrasion'?(vr?'Left trigger':'Q'):(vr?'Left grip':'E'))+' to glide   ·   Guard to brake'):(vr?'Y blade   ·   Left hand Surges':'C blade   ·   Q / E Surges')):vr?'RT   Point to fly    ·    A   Brake    ·    B   Menu':'Click to fly    ·    Space to brake    ·    T for tutorial';
+ if(clock<showHelp)hint=!canFly()?(mist()?(vr?'RT toss   ·   LT push   ·   Left grip pull':'Click toss   ·   Q push   ·   E pull'):[3,4].includes(selected)?((kit[1]==='Abrasion'?(vr?'Left trigger':'Q'):(vr?'Left grip':'E'))+' to glide   ·   Guard to brake'):(vr?'Y blade   ·   Left hand Surges':'C blade   ·   Q / E Surges')):vr?'RT   Point to fly    ·    A   Hover    ·    B   Menu':'Click to fly   ·   W steer   ·   Shift boost   ·   Space hover';
  if(canFly()&&course&&!flight?.braked&&dist(head,gates[waypoint])<85){let d=sub(gates[waypoint],head),a=atan2(dot(d,cross(forward,up)),dot(d,forward));if(abs(a)>.55)txt(a>0?'›':'‹',Math.sign(a)*min(351,w*.36),0,34,cream)}
  }else if(duel()){
  if(clock<showHelp)hint=mist()?(vr?'RT   Throw    ·    Y   Metals':'Click   Throw    ·    C   Metals'):!p.drawn?(vr?'Y   Summon your blade':'C   Summon your blade'):(vr?'Cross swords or squeeze right grip at impact':'Right click at impact, then click to counter');
@@ -2900,8 +2956,8 @@ function overlay(g,W,H,vp,vr=false){
  txt(visited.size+' / '+ports.length+' islands'+(canFly()?'    ·    '+waypoint+' gates'+(lapBest?'    ·    '+lapBest.toFixed(1)+' s best':''):''),0,145,18,pale)
  }else{
  let list=mist()?['Throw a coin','Push','Pull  /  Hold to swing','Metals']:['Attack',ability(0),ability(1),'Summon or dismiss'];
- list.push('Guard','Dodge  /  Interact','Flare','Playtest note');
- list.forEach((label,i)=>{let y=-150+i*39;txt((vr?['Right trigger','Left trigger','Left grip','Y','Right grip','A','X','Right stick']:['Click','Q','E','C','Right click','Space / F','X','N'])[i],-219,y,20,aqua,'left');txt(label,210,y,20,white,'right')})
+ list.push('Guard','Jump  /  Dodge','Flare','Playtest note');
+ list.forEach((label,i)=>{let y=-150+i*39;txt((vr?['Right trigger','Left trigger','Left grip','Y','Right grip','A','X','Right stick']:['Click','Q','E','C','Right click','Space','X','N'])[i],-219,y,20,aqua,'left');txt(label,210,y,20,white,'right')})
  }
  plate(0,202,240,56,hover===0?cream:'#223952');txt('Back',0,202,21,hover===0?ink:white)
  }else{
@@ -2973,7 +3029,7 @@ view.onmousedown=e=>{
 addEventListener('mouseup',e=>{mouseDrag=false;if(session)return;if(e.button===0)leftHeld=false;if(e.button===2){rightHeld=false;guard(false)}});
 addEventListener('mousemove',e=>{if(mode==='pause'&&!session){desktopPoint(e);return}if(session||mode!=='fight'||(!document.pointerLockElement&&!mouseDrag))return;
  if(wheel){let x=wheel.x+e.movementX/78,y=wheel.y+e.movementY/78,f=max(1,Math.hypot(x,y));pointWheel(x/f,y/f);return}
- yaw+=clamp(e.movementX,-180,180)*.0026;pitch=clamp(pitch-clamp(e.movementY,-150,150)*.0026,-1.2,1.19);desktopHands()});
+ let turn=.0026*(+$('mouseOption').value||1);yaw+=clamp(e.movementX,-180,180)*turn;pitch=clamp(pitch-clamp(e.movementY,-150,150)*turn,-1.2,1.19);desktopHands()});
 function direction(){let x=+!!keys.KeyD-+!!keys.KeyA,z=+!!keys.KeyW-+!!keys.KeyS;
  let u=unit(flat(forward));return x||z?add(mul(cross(u,up),x),mul(u,z)):u}
 addEventListener('keydown',e=>{
@@ -2996,7 +3052,7 @@ addEventListener('keyup',e=>{delete keys[e.code];if(!session&&e.code==='KeyE')le
 addEventListener('blur',()=>{if(!session&&mode==='fight')pause();keys={};leftHeld=false;mouseDrag=false});
 function desktop(t){
  if(session)return;
- if($('journal').open&&frameTime&&t-frameTime<160){requestAnimationFrame(desktop);return}let dt=clamp((t-frameTime)*.001,0,.05);frameTime=t;
+ if($('journal').open&&frameTime&&t-frameTime<160){requestAnimationFrame(desktop);return}let dt=clamp((t-frameTime)*.001,0,.05);frameTime=t;shake*=Math.exp(-dt*11);
  if(mode!=='home'){
  yaw+=(+!!keys.ArrowRight-+!!keys.ArrowLeft)*dt*2.17;pitch=clamp(pitch+(+!!keys.ArrowUp-+!!keys.ArrowDown)*dt*1.36,-1.22,1.22);desktopHands();
  if(mode==='fight')walk(+!!keys.KeyD-+!!keys.KeyA,+!!keys.KeyW-+!!keys.KeyS,dt);
@@ -3083,6 +3139,8 @@ function controls(frame,pose,dt){
  if(tap('a'))wheel=null;else{pointWheel(turn,vert);if(!now.y||tap('rt'))releaseWheel()}
  }
  else if(!ride){
+ if(tap('stick'))sprint=!sprint;if(Math.hypot(x,z)<.25)sprint=false;
+ if(flight)flight.climb=abs(vert)>.3&&abs(turn)<.6?-vert:0;
  walk(x,z,dt);guard(now.rg);leftHeld=now.rt;
  if(tap('y')){cycle();if(wheel){if(tap('rg')||tap('stick'))flipWheel();pointWheel(turn,vert)}}
  if(!wheel){
@@ -3091,7 +3149,7 @@ function controls(frame,pose,dt){
  if(tap('a')){
  if(finished())switchField('sky');
  else if(!field()&&nearby||explore()&&player.height<=.1)interact();
- else if(!brake()){let u=unit(flat(forward)),v=add(mul(u,z),mul(cross(u,up),x));blink(len(v)>.2?v:u,2.93)}
+ else if(!brake()){let u=unit(flat(forward)),v=add(mul(u,z),mul(cross(u,up),x));leap(len(v)>.2?v:null)}
  }
  }
  }
