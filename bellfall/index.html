@@ -106,9 +106,9 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <tr><td>Voice note</td><td>Click right stick</td><td>N</td></tr><tr><td>Pause / map</td><td>Menu or B</td><td>P</td></tr></tbody></table>
 <p><b>Flight</b> uses Gravitation and is available to Windrunners and Skybreakers. Tap once to cruise. Double or triple tap in the same direction to boost. Faster speeds spend more Stormlight. Tap once to return to cruise, hold to steer, brake to hover and aim down to land. Look around freely after releasing. To dodge on foot use Space or A. X flares at full charge.</p>
 <p><b>Edgedancers and Dustbringers</b> cast Abrasion to glide. Steer with the left stick or WASD. Guard or cast again to stop.</p>
+<p><b>Game controller</b> on desktop: sticks move and look, right trigger attacks or flies, left trigger guards. A dodges or brakes, X interacts, Y opens metals or summons the blade, B uses your Ideal. The bumpers Push and Pull or cast Surges.</p>
 <p><b>Mistborn</b> throw coins with the right trigger or click. Drop one at your feet by aiming down. Steel pushes off a grounded coin or metal anchor. Aim at one coin to Pull it, aim into empty space to recall the whole pouch, or walk over a coin to pick it up. You carry 12 per chapter. Hold left grip or E after a toss to lock onto a coin. Steer with the left stick or WASD and release to launch. Tap to Pull instead. In a metal lesson, tap Y near the target to burn the suggested metal. Aim either hand at a nearby enemy to use Chromium and Nicrosil. Hold C or Y, aim the mouse or right stick and release to burn a metal. While holding, tap right click or right grip for the second set. On desktop 1–8 burn the first set instantly, Shift + 1–8 the second.</p>
 <p><b>Radiants</b> summon or dismiss their spren blade with C or Y. Use the left hand to aim Surges. Raise guard just before impact for a parry.</p>
-<p><b>Game controller</b> on desktop: sticks move and look, right trigger attacks or flies, left trigger guards. A dodges or brakes, X interacts, Y opens metals or summons the blade, B uses your Ideal. The bumpers Push and Pull or cast Surges.</p>
 <p><small>Bellfall is an unofficial, noncommercial fan game inspired by Brandon Sanderson’s Mistborn and The Stormlight Archive. The story, characters and art are original. Powers and travel between worlds are adapted for play.</small></p>
 <form method="dialog"><button class="soft primary">Got it</button></form></dialog>
 <button id="return" class="soft" hidden>Change path</button>
@@ -3017,12 +3017,11 @@ addEventListener('blur',()=>{if(!session&&mode==='fight')pause();keys={};leftHel
 function desktop(t){
  if(session)return;
  if($('journal').open&&frameTime&&t-frameTime<160){requestAnimationFrame(desktop);return}let dt=clamp((t-frameTime)*.001,0,.05);frameTime=t;
- padTick(dt);
  if(mode!=='home'){
- yaw+=(+!!keys.ArrowRight-+!!keys.ArrowLeft)*dt*2.17;pitch=clamp(pitch+(+!!keys.ArrowUp-+!!keys.ArrowDown)*dt*1.36,-1.22,1.22);desktopHands();
+ padTick(dt);yaw+=(+!!keys.ArrowRight-+!!keys.ArrowLeft)*dt*2.17;pitch=clamp(pitch+(+!!keys.ArrowUp-+!!keys.ArrowDown)*dt*1.36,-1.22,1.22);desktopHands();
  if(mode==='fight')walk(pad.x||pad.z?pad.x:+!!keys.KeyD-+!!keys.KeyA,pad.x||pad.z?pad.z:+!!keys.KeyW-+!!keys.KeyS,dt);
  tick(dt)
- }else clock+=dt;
+ }else{clock+=dt;padTick(dt)}
  renderScreen();requestAnimationFrame(desktop)
 }
 function checkXR(){
