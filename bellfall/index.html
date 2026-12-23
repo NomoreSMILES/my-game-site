@@ -987,8 +987,14 @@ function buildLand(menu=false){
 // Faceted blades have a bright central edge and a dark fuller.
 function sword(a,b,w,col,alloy=dark,edge=null){
  let d=unit(sub(b,a)),u=edge?unit(mad(edge,d,-dot(edge,d))):unit(cross(d,[.13,.25,1]));if(len(u)<.1)u=unit(cross(d,abs(d[1])<.98?up:X));let f=unit(cross(u,d)),g=mad(a,d,w*1.45),h=mix(g,b,.79);
- tube(mad(a,d,-w*1.45),g,w*.27,w*.25,black,8);gem(mad(a,d,-w*1.52),w*.37,w*.52,brass);
- for(let s of [-1,1]){let out=mad(mad(g,u,s*w*2.55),d,w*.81);tube(g,out,w*.4,.014,brass,5);let j=mad(g,u,w*s),k=mad(h,u,w*s*.63);
+ // Up close the hilt gets a bound grip and a swept guard with jewelled tips.
+ let fine=mode==='home'||dist(a,head)<2.6,pom=mad(a,d,-w*1.52);
+ tube(mad(a,d,-w*1.45),g,w*.27,w*.25,black,fine?12:8);gem(pom,w*.37,w*.52,brass);
+ if(fine){for(let i=0;i<6;i++)ring(mix(pom,g,.16+i*.13),d,w*.28,w*.035,brass,0,12);ring(mad(g,d,-w*.1),d,w*.42,w*.1,brass,0,14)}
+ for(let s of [-1,1]){
+ if(fine){let last=g,r=w*.36;for(let i=1;i<=5;i++){let t=i/5,q=mad(mad(g,u,s*w*2.7*t),d,w*(.15*t+.95*t*t*t)),n=w*(.36-.23*t);tube(last,q,r,n,brass,8,0,true);last=q;r=n}gem(mad(last,d,w*.1),w*.2,w*.3,col,1.2)}
+ else tube(g,mad(mad(g,u,s*w*2.55),d,w*.81),w*.4,.014,brass,5);
+ let j=mad(g,u,w*s),k=mad(h,u,w*s*.63);
  for(let m of [-1,1]){let p=mad(g,f,w*m*.32),q=mad(h,f,w*m*.18);quad(p,j,k,q,m===s?alloy:silver);tri(q,k,b,alloy);ray(p,q,.052*w,col,1.4);ray(q,b,.039*w,col,1.25)}
  ray(j,k,w*.055,col,1.25);ray(k,b,w*.044,col,1.3)}
  gem(mad(g,f,w*.39),w*.37,w*.53,col,1.55);shine(g,col,w*4,.8)
@@ -1824,6 +1830,16 @@ function route(){
  for(let v of lifts)if(dist(v,body())<6&&player.height<.5)spot(v[0],v[2],'Ride the updraft','lift',true);
  nav=a;nearby=a.filter(b=>!b.enemy&&dist(b.p,[head[0],player.height,head[2]])<(b.key==='lift'?1.72:2.95)).sort((b,c)=>dist(b.p,body())-dist(c.p,body()))[0];
 }
+// The plains are split by two chasms. Lead to the bridge first when the goal is on the far side.
+const bridges=[[-8,-20,5],[-36,-48,-5]];
+function crossing(p){
+ if(level!==2||field()||player.height>3)return p;
+ let z=head[2];
+ for(let [near,far,x] of z>p[2]?bridges:[...bridges].reverse()){
+ if(z>far&&p[2]<far)return [x,0,z<near&&abs(head[0]-x)<2.6?far-1:near+.7];
+ if(z<near&&p[2]>near)return [x,0,z>far&&abs(head[0]-x)<2.6?near+1:far-.7]}
+ return p
+}
 function interact(){
  if(field()){if(explore()&&player.height<=.1){returnToShore();return}if(finished())switchField('sky');else if(lesson()&&!flightDrill())resetDrill();return}
  if(mode!=='fight'||ride)return;
@@ -2446,7 +2462,10 @@ function enemyTick(e,dt){
  if(e.kind==='chime')return;
  if(e.master||lesson()){spar(e,dt);return}
  let decoy=double&&(!big||!rage),dest=decoy?double.p:body(),vec=sub(dest,e.p),d=len(vec),u=unit(vec);e.yaw=atan2(-u[0],u[2]);
- if(e.stun>0||d>29||step===3&&player.copper){e.wind=0;return}
+ // The last watch holds its fire until you reach the bridge or hit it first.
+ if(d>29||step===3&&player.copper||step===12&&head[2]>-36&&e.hp===e.max){e.wind=0;return}
+ // A quick combo flinch only delays the Tollkeeper. Parries and Surges still break his swing.
+ if(e.stun>0){if(!big||e.stun>.3)e.wind=0;return}
  let reach=big?2.49:1.83;
  if(e.wind>0){
   e.wind=max(0,e.wind-dt);
@@ -2457,7 +2476,7 @@ function enemyTick(e,dt){
     let o=mad(center(e),up,.22),to=decoy?mad(dest,up,1.11):mad(head,up,-.21),v=unit(sub(to,o));
     for(let ang of rage?[-.19,0,.19]:[0])bolts.push({p:o,v:mul(rot(v,ang),rage?6.8:5.6),owner:e,t:4.6,c:big?red:violet,decoy:!!decoy});
     tone(477,.47,.074,'triangle',83);
-   }else if(d<=reach+.41){if(!big&&catchBlade(e,.33))return;if(!decoy&&(player.height<1.4||big&&player.height<3))incoming(big?rage?26:22:e.kind==='guard'?19:14,e);else if(kit[0]==='Truthwatcher')player.hp=min(100,player.hp+7)}
+   }else if(d<=reach+.41){if(!big&&catchBlade(e,.33))return;if(!decoy&&(player.height<1.4||big&&player.height<3))incoming(big?rage?23:18:e.kind==='guard'?19:14,e);else if(kit[0]==='Truthwatcher')player.hp=min(100,player.hp+7)}
   }
   return
  }
@@ -2541,6 +2560,7 @@ function tick(dt){
  // Wounds close slowly once nobody has landed a hit for a while.
  if(!field()&&clock-(p.lastHit||0)>6)p.hp=min(100,p.hp+dt*4);
  if(!p.skate&&!(flight?.gear>1))p.power=min(100,p.power+dt*(kit===kits[0]?4.6:5.1)*(flags.satchel?2:1));
+ if(player.hp<30&&player.hp>0&&!lesson()&&(player.beat=(player.beat||0)-dt)<=0){player.beat=.95;tone(62,.16,.09,'sine',44);tone(54,.18,.07,'sine',38,.19);pulse('left',.22,60)}
  alertTime-=dt;weakTime-=dt;flashHit-=dt;if(double&&(double.time-=dt)<=0)double=null;
  if(clock>nextChime){tone([73.42,82.41,98,110][Math.floor(clock/4)%4],4,.042,'sine');tone(146.83,4,.019,'triangle');nextChime=clock+3.77}
  if(!mist()&&!duel()&&leftHeld&&(!canFly()||keys.KeyJ||!flight&&target(handR,foeReach(),.18)))attack();
@@ -3001,6 +3021,8 @@ function chapterScenery(){
  if(step===17||step===16&&mode==='story')wander([0,0,-55],1,teal,false,true)
  }
  if(step===9||step===13){for(let j=0;j<9;j++)ring([0,2.8,-65-j*.2],Z,3.2-j*.33,.081,j%2?gold:violet,1.32,32,.73,clock+j);shine([0,2,-65],ice,7,1.5)}
+ if(nav[0]&&!ride&&mode!=='story'){let q=crossing(nav[0].p);if(q!==nav[0].p){
+ ring(mad(q,up,.07),up,.95,.028,gold,1.2,28);gem(mad(q,up,2.2+.09*sin(clock*2.2)),.15,.28,gold,1.5);shine(mad(q,up,2.2),gold,.7,.6)}}
  for(let v of nav)if(!v.enemy&&!ride&&mode!=='story'){
  let a=v.p,c=v.side?ice:gold,h=2.76;
  if(['satchel','log','note'].includes(v.key)||v.key===''&&[0,2].includes(step)){
@@ -3159,6 +3181,7 @@ function overlay(g,W,H,vp,vr=false){
  txt(vr?'Grip   Switch set     ·     A   Cancel':'Right click   Switch set',0,rad+60,vr?18:16,cream);
  if(!vr)g.restore()
  }else if(mode==='fight'){
+ if(!vr&&mode==='fight'&&p.hp<30&&p.hp>0){let z=g.createRadialGradient(0,0,h*.36,0,0,w*.62);z.addColorStop(0,'#c0101000');z.addColorStop(1,'rgba(192,16,16,'+(.3+.13*sin(clock*6.6))*(1.35-p.hp/40)+')');rect(-w/2,top,w,h,z)}
  if(flashHit>0&&!vr){let z=g.createRadialGradient(0,0,h*.26,0,0,w*.59);z.addColorStop(0,'#ff250000');z.addColorStop(1,'rgba(255,60,18,'+flashHit+')');rect(-w/2,top,w,h,z)}
  if(!vr&&!flight){g.beginPath();g.arc(0,0,aim?6:2.6,0,T);g.strokeStyle='#0a1128a1';g.lineWidth=2;g.stroke();g.fillStyle=aim?amber:'#ffffffe0';g.fill()}
  let hint='',b=boss();
@@ -3186,7 +3209,7 @@ function overlay(g,W,H,vp,vr=false){
  if(hint)caption(hint,btm-51);
  if(!lesson()&&alertTime>0&&(!explore()||clock>=showHelp))caption(alertText,top+47,cream);
  else if(!field()&&nav[0]&&!nearby&&!b&&!ride){
- let d=sub(nav[0].p,head),a=atan2(dot(d,cross(forward,up)),dot(d,forward));
+ let d=sub(crossing(nav[0].p),head),a=atan2(dot(d,cross(forward,up)),dot(d,forward));
  caption((a<-.38?'‹   ':'')+missions[step][0]+(a>.38?'   ›':''),top+42,cream)
  }
  if(b&&alertTime<=0){let name=exposedBoss(b)?'Break both chimes':'The Tollkeeper';caption(name,top+42,cream);bar(-96,top+65,192,b.hp/b.max,'#ff895b')}
