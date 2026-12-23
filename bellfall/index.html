@@ -112,6 +112,7 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <tr><td>Voice note</td><td>Click right stick</td><td>N</td></tr><tr><td>Pause / map</td><td>Menu or B</td><td>P</td></tr></tbody></table>
 <p><b>Flight</b> uses Gravitation and is available to Windrunners and Skybreakers. Tap once to cruise. Double or triple tap in the same direction to boost. Faster speeds spend more Stormlight. Tap once to return to cruise, hold to steer, brake to hover and aim down to land. Look around freely after releasing. On foot, Space or A jumps, dodges while you move and steps back from a nearby foe. X flares at full charge.</p>
 <p><b>Edgedancers and Dustbringers</b> cast Abrasion to glide. Steer with the left stick or WASD. Guard or cast again to stop.</p>
+<p><b>Game controller</b> on desktop: sticks move and look, right trigger attacks or flies, left trigger guards. A dodges or brakes, X interacts, Y opens metals or summons the blade, B uses your Ideal. The bumpers Push and Pull or cast Surges.</p>
 <p><b>Mistborn</b> throw coins with the right trigger or click. Drop one at your feet by aiming down. Steel pushes off a grounded coin or metal anchor. Aim at one coin to Pull it, aim into empty space to recall the whole pouch, or walk over a coin to pick it up. You carry 12 per chapter. Hold left grip or E after a toss to lock onto a coin. Steer with the left stick or WASD and release to launch. Tap to Pull instead. In a metal lesson, tap Y near the target to burn the suggested metal. Aim either hand at a nearby enemy to use Chromium and Nicrosil. Hold C or Y, aim the mouse or right stick and release to burn a metal. While holding, tap right click or right grip for the second set. On desktop 1–8 burn the first set instantly, Shift + 1–8 the second.</p>
 <p><b>Radiants</b> summon or dismiss their spren blade with C or Y. Attacking also summons it. Use the left hand to aim Surges. Raise guard just before impact for a parry.</p>
 <p><small>Bellfall is an unofficial, noncommercial fan game inspired by Brandon Sanderson’s Mistborn and The Stormlight Archive. The story, characters and art are original. Powers and travel between worlds are adapted for play.</small></p>
@@ -1701,7 +1702,39 @@ function tone(f,d=.2,k=.05,type='sine',to=0,delay=0){
 }
 function chime(f=196){[1,2.01,2.72,4.08,5.41].forEach((v,i)=>tone(v*f,3.9/(1+.36*i),.078/(1+i),'sine',v*f*.994))}
 $('sound').onclick=()=>{sound=!sound;$('sound').querySelector('span').textContent=sound?'Sound on':'Sound off';if(sound){unlock();chime(330)}};
-function pulse(h,k=.5,t=50){try{xrInputs[h]?.gamepad?.hapticActuators?.[0]?.pulse(k,t)?.catch(()=>{})}catch{}}
+// Standard-layout game controller on desktop. Buttons reuse the keyboard bindings so both stay in step.
+const pad={g:null,x:0,z:0,was:[],keys:{},run:false,nav:0};
+function padTick(dt){
+ let g=null;try{g=[...navigator.getGamepads()].find(v=>v&&v.connected&&v.mapping==='standard')}catch{}
+ pad.g=g;pad.x=pad.z=0;
+ const soft=v=>abs(v)<.17?0:Math.sign(v)*(abs(v)-.17)/.83,down=g?g.buttons.map(b=>b.pressed||b.value>.35):[],was=pad.was;pad.was=down;
+ const hit=i=>down[i]&&!was[i],up_=i=>!down[i]&&was[i],hold=(c,on)=>{if(on)keys[c]=pad.keys[c]=true;else if(pad.keys[c]){delete keys[c];pad.keys[c]=false}};
+ if(!g&&!was.length)return;
+ let [lx=0,ly=0,rx=0,ry=0]=g?g.axes.map(soft):[],moving=lx||ly;
+ for(let [i,c] of [[0,'Space'],[1,'KeyX'],[2,'KeyF'],[3,'KeyC'],[4,'KeyQ'],[5,'KeyE']]){
+ if(up_(i))dispatchEvent(new KeyboardEvent('keyup',{code:c}));
+ else if(hit(i)&&mode==='fight'&&!(wheel&&i!==3))dispatchEvent(new KeyboardEvent('keydown',{code:c}))}
+ if(up_(7))leftHeld=false;if(up_(6)){rightHeld=false;guard(false)}
+ if(mode!=='fight'){
+ for(let c in pad.keys)hold(c,false);
+ // Only act on a fresh press that did not also end the fight this frame.
+ let box=document.querySelector('dialog[open]');if(box){if(hit(1))box.close();return}
+ if(mode==='home'){if(hit(0)||hit(9))$('play').click();return}
+ if(hit(9)){pause();return}
+ if(mode==='pause'){
+ let dir=down[13]||ly>.5?1:down[12]||ly<-.5?-1:0,n=menuActions().length;if(dir&&!pad.nav)hover=showMap?0:hover<0?(dir>0?0:n-1):(hover+dir+n)%n;pad.nav=dir;
+ if(hit(0))menuSelect(max(0,hover));else if(hit(1)){if(showMap)menuSelect(0);else pause()}return}
+ if(hit(0)||hit(7))advance(false);else if(hit(1)||hit(6))advance(true);
+ return}
+ if(hit(9)){pause();return}
+ if(wheel){let x=rx||lx,y=ry||ly;if(Math.hypot(x,y)>.3)pointWheel(x,y);if(hit(5)||hit(7))flipWheel();return}
+ // Turning eases off while a foe is under the reticle.
+ let ease=(rx||ry)&&target(handR,34,.18)?.58:1;yaw+=rx*(.35+.65*abs(rx))*dt*3.3*ease;pitch=clamp(pitch-ry*(.35+.65*abs(ry))*dt*2.2*ease,-1.2,1.19);
+ let push=Math.hypot(lx,ly)**-.4;if(moving){pad.x=lx*push;pad.z=-ly*push}if(hit(10))pad.run=true;if(!moving)pad.run=false;
+ hold('KeyW',ly<-.45);hold('KeyS',ly>.45);hold('KeyA',lx<-.45);hold('KeyD',lx>.45);hold('ShiftLeft',pad.run||down[10]);
+ if(hit(7)&&!ride)primary();if(hit(6)){rightHeld=true;guard(true)}
+}
+function pulse(h,k=.5,t=50){if(!session){try{pad.g?.vibrationActuator?.playEffect('dual-rumble',{duration:t*1.4,strongMagnitude:k*.6,weakMagnitude:k})?.catch(()=>{})}catch{}return}try{xrInputs[h]?.gamepad?.hapticActuators?.[0]?.pulse(k,t)?.catch(()=>{})}catch{}}
 function say(s,t=1.45){alertText=s;alertTime=t}
 function sparksAt(p,c,n=9,k=1){for(let j=0;j<n;j++)sparks.push({p,v:mul([Math.random()-.5,Math.random()-.18,Math.random()-.5],k*5),c,time:.26+Math.random()*.31})}
 function fx(p,c,r=1,time=.4,kind='wave',q=null){effects.push({p,c,r,time,d:time,kind,q})}
@@ -3351,10 +3384,10 @@ function desktop(t){
  if(session)return;
  if($('journal').open&&frameTime&&t-frameTime<160){requestAnimationFrame(desktop);return}let dt=clamp((t-frameTime)*.001,0,.05);frameTime=t;shake*=Math.exp(-dt*11);
  if(mode!=='home'){
- yaw+=(+!!keys.ArrowRight-+!!keys.ArrowLeft)*dt*2.17;pitch=clamp(pitch+(+!!keys.ArrowUp-+!!keys.ArrowDown)*dt*1.36,-1.22,1.22);desktopHands();
- if(mode==='fight')walk(+!!keys.KeyD-+!!keys.KeyA,+!!keys.KeyW-+!!keys.KeyS,dt);
+ padTick(dt);yaw+=(+!!keys.ArrowRight-+!!keys.ArrowLeft)*dt*2.17;pitch=clamp(pitch+(+!!keys.ArrowUp-+!!keys.ArrowDown)*dt*1.36,-1.22,1.22);desktopHands();
+ if(mode==='fight')walk(pad.x||pad.z?pad.x:+!!keys.KeyD-+!!keys.KeyA,pad.x||pad.z?pad.z:+!!keys.KeyW-+!!keys.KeyS,dt);
  tick(dt)
- }else clock+=dt;
+ }else{clock+=dt;padTick(dt)}
  renderScreen();requestAnimationFrame(desktop)
 }
 function checkXR(){
