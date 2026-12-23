@@ -1957,6 +1957,14 @@ function anchorPanel(small=false){
  }else o=mad(o,vertical,-.045);
  return {o,r:mul(right,width),u:mul(vertical,width*.625)}
 }
+// A notification or system overlay takes focus for a moment. Pause under it, then carry on
+// by itself if it was short, so the menu is not left open for no visible reason.
+let blurredAt=0;
+function systemBlur(on){
+ if(on){if(mode==='fight'){pause();blurredAt=performance.now()}return}
+ if(blurredAt&&mode==='pause'&&performance.now()-blurredAt<3000){pause();player.iFrame=max(player.iFrame,.9)}
+ blurredAt=0
+}
 function menuActions(){
  return [['Resume','play'],...(field()?[[duel()?'Restart duel':'Duel Veyr','duel'],[lesson()?'Restart lesson':'Tutorial','hall'],[explore()?'Island map':'Explore','sky']]:[['Controls','guide']]),['Return to title','leave']]
 }
@@ -3409,7 +3417,7 @@ $('vr').onclick=async()=>{
  layer=new XRWebGLLayer(s,gl,{alpha:false,antialias:true,framebufferScaleFactor:.82});
  s.updateRenderState({baseLayer:layer,depthNear:.045,depthFar:660});
  space.addEventListener?.('reset',()=>{tracking=null;oldSword=null});
- s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible'&&mode==='fight')pause()});
+ s.addEventListener('visibilitychange',()=>systemBlur(s.visibilityState!=='visible'));
  xrButtons={};xrInputs={};delete handSeen[1];delete handSeen[-1];stickLock=false;handLost=false;newRun();frameTime=0;s.requestAnimationFrame(xrFrame);
  }catch(e){
  if(s){try{await s.end()}catch{}}
