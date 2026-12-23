@@ -91,6 +91,7 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <label>Quest turning<select id="turnOption"><option value="30">Snap 30°</option><option value="45">Snap 45°</option><option value="0">Smooth</option></select></label>
 <label>Quest walking direction<select id="headingOption"><option value="head">Where you look</option><option value="hand">Left controller</option></select></label>
 <label>Quest comfort shading<select id="shadeOption"><option value="on">Dim edges while flying</option><option value="off">Off</option></select></label>
+<label>Desktop graphics<select id="lookOption"><option value="auto" selected>Automatic</option><option value="high">High</option><option value="low">Low</option></select></label>
 <form method="dialog"><button class="soft primary">Done</button></form></dialog>
 <dialog id="guide"><h2>Field guide</h2><p>Start in the tutorial for a guided lesson. Explore opens the archipelago. Choose Combat or Powers in the tutorial. The story keeps its own checkpoints.</p>
 <p><b>Duel</b> challenges Veyr in the Glass Court. He blocks repeated attacks, changes direction mid-swing and fights faster below half health. Cross swords to block, move your blade into a cut to parry, or squeeze Guard just before impact. Release Guard to counter. In the duel, right trigger attacks instead of flying. After the fight press right trigger or Enter for a rematch.</p>
@@ -180,6 +181,20 @@ const skydome=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMateri
  }`,
  fragmentShader:sharedGL+`
  varying vec3 direction;
+ float stars(vec3 d,float scale,float rare){
+ vec2 u=d.xy/(1.2+abs(d.z))*scale,id=floor(u),o=fract(u)-.5;float pick=grainAt(id+.5);
+ o+=.5*(vec2(grainAt(id+17.5),grainAt(id+41.5))-.5);
+ return smoothstep(rare,1.,pick)*exp(-dot(o,o)*38.)*(1.5+.6*sin(tClock*2.3+pick*900.+id.x));
+ }
+ vec3 moon(vec3 c,vec3 d,vec3 at,float r,vec3 tone,float id){
+ vec3 q=(d-at)/r,sx=normalize(cross(vec3(0.,1.,0.),at)),sy=cross(at,sx);vec2 p=vec2(dot(q,sx),dot(q,sy));float l=dot(p,p);
+ c+=tone*.2*exp(-max(0.,sqrt(l)-1.)*2.6)*step(1.,l);
+ if(dot(d,at)<.5||l>1.)return c;
+ vec3 n=vec3(p,sqrt(1.-l));vec2 s=p*(1.+.35*l)*9.+id;
+ float pits=grainAt(s*1.1)*.6+grainAt(s*2.7)*.4,lit=smoothstep(-.12,.75,dot(n,normalize(vec3(-sign(dot(at-sunVec,sx))*.75,-.25,.6))));
+ vec3 face=tone*(.16+1.02*lit)*(.72+.5*pits);
+ return mix(c,mix(c,face,.94),smoothstep(1.,.93,l));
+ }
  void main(){
  vec3 d=normalize(direction);float y=max(0.,d.y),a=length(d-sunVec);
  vec2 uv=d.xz/max(.16,.31+y)*3.2;
@@ -210,10 +225,11 @@ const skydome=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMateri
  c=mix(c,glass?vec3(.028,.016,.074):vec3(.84,.99,1.),1.-smoothstep(r-.001,r+.001,a));
  c+=vec3(.45,.75,1.)*exp(-abs(a-r)*115.);
  if(!glass){
- c=mix(c,vec3(.64,.44,.96),1.-smoothstep(.042,.044,length(d-normalize(sunVec+vec3(-.32,.08,.06)))));
- c=mix(c,vec3(.46,1.,.79),1.-smoothstep(.025,.026,length(d-normalize(sunVec+vec3(.205,-.098,.06)))));
+ c=moon(c,d,normalize(sunVec+vec3(-.32,.08,.06)),.046,vec3(.66,.46,.98),11.);
+ c=moon(c,d,normalize(sunVec+vec3(.205,-.098,.06)),.028,vec3(.5,1.,.82),47.);
  }
- c+=smoothstep(.986,1.,grainAt(floor(d.xy*425.)+.5))*smoothstep(.22,.54,y)*.78;
+ float clear=smoothstep(.14,.5,y)*(1.-storm*.8);
+ c+=(stars(d,95.,.965)+stars(d.zxy,210.,.95)*.5)*clear;
  }
  gl_FragColor=vec4(mix(horizonTint,c,smoothstep(-.09,.19,d.y)),1.);
  }`
@@ -228,7 +244,9 @@ function surface(staticMesh){
  s.vertexShader='attribute float glowLevel; varying vec3 mapPos; varying vec3 faceN; varying float firelight;\n'+s.vertexShader.replace('#include <begin_vertex>',`
  #include <begin_vertex>
  mapPos=position;faceN=normal;firelight=glowLevel;`);
- s.fragmentShader=sharedGL+'varying vec3 mapPos; varying vec3 faceN; varying float firelight;\n'+s.fragmentShader;
+ s.fragmentShader=sharedGL+`varying vec3 mapPos; varying vec3 faceN; varying float firelight;
+ float swell(vec2 p){float a=mistAt(p*.34+vec2(tClock*.32,-tClock*.21));return stereo>.5?a:a*.62+.38*mistAt(p*1.07+vec2(-tClock*.44,tClock*.37));}
+ `+s.fragmentShader;
  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec3 baseColor=diffuseColor.rgb;
@@ -291,9 +309,14 @@ function surface(staticMesh){
  float cloud=stereo>.5?.49:mistAt(mapPos.xz*.15+vec2(tClock*.11,0.));
  float layer=pathIndex>4.5?0.:exp(-max(0.,mapPos.y)*.19)*(.03+.55*cloud);
  if(pathIndex>3.5&&pathIndex<4.5&&abs(mapPos.y+.12)<.03){
- float ripple=mistAt(mapPos.xz*vec2(.33,1.36)+vec2(.47,-.81)*tClock);
- gl_FragColor.rgb=mix(vec3(.025,.23,.32),vec3(.055,.61,.67),cloud*.74+ripple*.26)+smoothstep(.65,.8,ripple)*(.14+back*.71);
- layer=.055;
+ vec2 sea=mapPos.xz;float calm=1./(1.+reach*.022);
+ float h0=swell(sea),hx=swell(sea+vec2(.55,0.)),hz=swell(sea+vec2(0.,.55));
+ vec3 wave=normalize(vec3((h0-hx)*3.4*calm,1.,(h0-hz)*3.4*calm)),ray=normalize(camRay),bounce=reflect(ray,wave);bounce.y=abs(bounce.y);
+ float fresnel=.04+.96*pow(1.-max(0.,dot(-ray,wave)),5.),facing=max(0.,dot(bounce,sunVec));
+ vec3 mirror=mix(horizonTint*1.04,vec3(.13,.29,.47),smoothstep(.02,.5,bounce.y))+vec3(.42,.5,.52)*pow(facing,14.);
+ vec3 deep=mix(vec3(.012,.17,.26),vec3(.04,.5,.55),smoothstep(.3,.72,h0));
+ gl_FragColor.rgb=mix(deep,mirror,min(.86,fresnel))+vec3(1.,.95,.84)*pow(facing,260.)*1.7+vec3(.75,.9,.9)*smoothstep(.70,.80,h0)*.34*calm;
+ layer=.045;
  }
  if(pathIndex<.5){
  layer*=.83;
@@ -675,6 +698,7 @@ let coasts=[],spires=[],hallGoal=[0,0,3],trainingDummy,trainFloor=0;
 function plateau(x,z,r,h){
  let n=13;
  coasts.push({x,z,r:r*.975,h});
+ ring([x,-.065,z],up,r*.86,r*.16+.8,[.78,.93,.93],.3,n*2);ring([x,-.075,z],up,r*1.03+1,.5,[.55,.85,.87],.25,n*2);
  let a=[x,-7,z],c=[.51,.25,.178];
  for(let i=0;i<6;i++){
  let b=[x,-7+(h+7)*(i+1)/6,z],v=i===5?r:r*(.79+rand()*.18);
@@ -1301,6 +1325,9 @@ function spirit(p,n,k=1){
 // Sewn rings of cloth follow a tapered silhouette. Ribbons are animated
 // individually, with less movement near the clasps at the shoulder.
 function wander(p,s,c,hero=false,ghost=false){
+ let from=idx;stroll(p,s,c,hero,ghost);if(!ghost)casts.push([from/10,(idx-from)/10])
+}
+function stroll(p,s,c,hero,ghost){
  let t=clock*1.34+p[0],breath=.012*sin(t*1.6),yaw=hero?-.26:atan2(p[0]-head[0],head[2]-p[2]);
  let P=(x,y,z=0)=>add(p,rot(mul([x,y,z],s),yaw)),shade=hero?selected?[.105,.265,.49]:[.125,.155,.208]:ghost?[.27,.56,.66]:c,
  hide=[.167,.096,.082],cloth=[.067,.086,.135],trim=hero&&selected?silver:brass,glint=ghost?.52:0;
@@ -1370,7 +1397,7 @@ function wander(p,s,c,hero=false,ghost=false){
  }
 }
 function scene(){
- contactShadows.length=0;idx=np=0;const home=mode==='home';
+ contactShadows.length=0;casts.length=0;idx=np=0;const home=mode==='home';
  haze=level>=4?[.52,.712,.805]:level===0?[.613,.287,.329]:level===1?[.248,.156,.421]:level===2?[.407,.52,.652]:[.27,.31,.51];
  sun=unit([home?(ratio<1||winW<=760?.06:.255*ratio):.28,home?.248:level===0?.235:.32,-1]);
  if(home){
@@ -1395,7 +1422,24 @@ const overlayMap=new THREE.CanvasTexture(xrCanvas);
 overlayMap.colorSpace=THREE.SRGBColorSpace;overlayMap.minFilter=THREE.LinearFilter;overlayMap.generateMipmaps=false;
 const panel3=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:overlayMap,transparent:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
 panel3.renderOrder=10;panel3.matrixAutoUpdate=false;panel3.frustumCulled=false;world.add(panel3);
+// Only figures cast moving shadows. They reuse the actor buffer through draw groups, without gates, rings or glow.
+let casts=[],shadeSpot='',shadeTick=false;
+const casterGeo=new THREE.BufferGeometry(),caster=new THREE.Mesh(casterGeo,[new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide})]);
+caster.frustumCulled=false;caster.castShadow=true;caster.visible=false;world.add(caster);
+function placeShadows(){
+ let live=!session&&lookdev.level>1,grid=session?24:8,big=level===4&&mode!=='home';
+ let x=big?Math.round(head[0]/grid)*grid:0,z=big?Math.round(head[2]/grid)*grid:-19,y=big?Math.round((player?.height||0)/16)*16:0,spot=[x,y,z,level].join();
+ if(spot!==shadeSpot){shadeSpot=spot;keyLight.target.position.set(x,y,z);keyLight.position.set(x+27,y+46,z-39);keyLight.target.updateMatrixWorld();keyLight.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
+ let had=caster.visible;caster.visible=live&&casts.length>0;
+ if(caster.visible){
+ for(let k in actors.geo.attributes)if(casterGeo.attributes[k]!==actors.geo.attributes[k])casterGeo.setAttribute(k,actors.geo.attributes[k]);
+ casterGeo.clearGroups();for(let [a,n] of casts)casterGeo.addGroup(a,n,0)
+ }
+ // Every second frame is enough for a walking figure and halves the cost.
+ if((caster.visible&&(shadeTick=!shadeTick))||had&&!caster.visible)renderer.shadowMap.needsUpdate=true
+}
 function lighting(){
+ placeShadows();
  const dusk=level===0,night=level===1;
  env.tClock.value=clock;env.sunVec.value.fromArray(sun);env.pathIndex.value=level;
  env.stereo.value=session?1:0;env.homePass.value=mode==='home'?1:0;env.horizonTint.value.fromArray(haze);
@@ -1413,6 +1457,84 @@ const comfort=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMateri
  fragmentShader:'varying vec2 v;uniform float intensity;void main(){gl_FragColor=vec4(.012,.022,.04,intensity*smoothstep(.49,1.18,length(v)));}'
 }));
 comfort.frustumCulled=false;comfort.renderOrder=9;world.add(comfort);
+// Desktop finishing passes: ambient occlusion, bloom, sun shafts and grade. A headset draws straight to its
+// own framebuffer and never enters here. The scene target holds display-referred colour above 1.0 for the bloom.
+const lookdev=(()=>{
+ const flat2=new THREE.Scene(),eye=new THREE.OrthographicCamera(-1,1,1,-1,0,1),card=new THREE.Mesh(new THREE.PlaneGeometry(2,2));
+ card.frustumCulled=false;flat2.add(card);
+ const U={src:{value:null},depth:{value:null},ao:{value:null},glow:{value:null},shafts:{value:null},px:{value:new THREE.Vector2()},lensK:{value:new THREE.Vector2()},sunAt:{value:new THREE.Vector3()},time:{value:0},rich:{value:1},world:{value:0}};
+ const pass=(body,add=false)=>new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,transparent:add,blending:add?THREE.AdditiveBlending:THREE.NoBlending,
+ vertexShader:'varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`varying vec2 uv0;uniform sampler2D src,depth,ao,glow,shafts;uniform vec2 px,lensK;uniform vec3 sunAt;uniform float time,rich,world;
+#define tap(s,u) textureLod(s,u,0.)
+ float far(vec2 u){return .080005/max(1e-5,1.00012-(tap(depth,u).r*2.-1.));}
+ vec3 spot(vec2 u){float d=far(u);return vec3((u*2.-1.)*d/lensK,-d);}
+ float speck(vec2 u){return fract(sin(dot(u,vec2(12.9898,78.233)))*43758.5453);}
+ void main(){${body}}`});
+ const shade=pass(`
+ vec3 p=spot(uv0);float d=-p.z;if(d>70.){gl_FragColor=vec4(1.);return;}
+ vec3 r=spot(uv0+vec2(px.x,0.))-p,l=p-spot(uv0-vec2(px.x,0.)),u=spot(uv0+vec2(0.,px.y))-p,b=p-spot(uv0-vec2(0.,px.y));
+ vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(b.z)?u:b));
+ float turn=speck(gl_FragCoord.xy)*6.283,size=min(.11,.62*lensK.y*.5/d),sum=0.;
+ for(int i=0;i<9;i++){float f=(float(i)+.5)/9.,a=turn+float(i)*2.39996;
+ vec3 v=spot(uv0+vec2(cos(a)*lensK.x/lensK.y,sin(a))*size*sqrt(f))-p;float q=dot(v,v);
+ sum+=max(0.,dot(v,n)-.004*d-.01)/(q+.045)*smoothstep(2.6,.3,q);}
+ gl_FragColor=vec4(mix(clamp(1.-sum*.179,.25,1.),1.,smoothstep(28.,70.,d)));`);
+ const pick=pass(`vec3 c=vec3(0.);for(int i=0;i<4;i++)c+=min(vec3(3.),texture2D(src,uv0+px*(vec2(mod(float(i),2.),floor(float(i)*.5))*2.-1.)).rgb);c*=.25;
+ float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.8,1.3,m),1.);`);
+ const down=pass(`vec3 c=texture2D(src,uv0).rgb*4.;for(int i=0;i<4;i++)c+=texture2D(src,uv0+px*1.5*(vec2(mod(float(i),2.),floor(float(i)*.5))*2.-1.)).rgb;gl_FragColor=vec4(c/8.,1.);`);
+ const rise=pass(`vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(mod(float(i),2.),floor(float(i)*.5))*2.-1.;c+=texture2D(src,uv0+px*o).rgb*2.;}
+ c+=texture2D(src,uv0+vec2(px.x*2.,0.)).rgb+texture2D(src,uv0-vec2(px.x*2.,0.)).rgb+texture2D(src,uv0+vec2(0.,px.y*2.)).rgb+texture2D(src,uv0-vec2(0.,px.y*2.)).rgb;gl_FragColor=vec4(c/12.*.82,1.);`,true);
+ const beams=pass(`vec2 to=(sunAt.xy-uv0)/20.,u=uv0+to*speck(gl_FragCoord.xy);vec3 c=vec3(0.);float w=1.;
+ for(int i=0;i<20;i++){if(tap(depth,u).r>.99995){vec3 s=min(tap(src,u).rgb,vec3(1.4));c+=s*w*smoothstep(.62,1.05,max(s.r,max(s.g,s.b)));}u+=to;w*=.933;}
+ gl_FragColor=vec4(c/20.*sunAt.z,1.);`);
+ const finish=pass(`vec3 c=texture2D(src,uv0).rgb;
+ if(rich>1.5){float a=0.;for(int i=0;i<16;i++)a+=texture2D(ao,uv0+px*(vec2(mod(float(i),4.),floor(float(i)*.25))*2.-3.)).r;a/=16.;
+ float lit=smoothstep(.75,1.15,max(c.r,max(c.g,c.b)));c*=mix(vec3(a*.93+.07*a*a,a*.95+.05*a*a,a),vec3(1.),lit);c+=texture2D(shafts,uv0).rgb*.42;}
+ c+=texture2D(glow,uv0).rgb*.22;
+ float y=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(y),c,1.09);
+ c=mix(c,c*c*(3.-2.*min(c,vec3(1.))),.24);
+ // Roll highlights off instead of clipping them to flat white.
+ vec3 h=max(c-.8,0.);c=min(c,vec3(.8))+.2*(1.-exp(-h/.42));
+ vec2 q=uv0-.5;c*=1.-.42*smoothstep(.16,.62,dot(q,q)*1.25);
+ if(world<.5)c=mix(c,c*vec3(1.05,.98,.97),.6);
+ c+=(speck(gl_FragCoord.xy+fract(time)*61.)-.5)/200.;
+ gl_FragColor=vec4(c,1.);`);
+ let rt,half,ray,mips=[],W=0,H=0,VW=0,VH=0,built=0,level=2,last=0,slow=0,since=0;
+ try{let x=localStorage.getItem('bf.lookAuto');if(x==='0'||x==='1')level=+x}catch{}
+ const tex=(w,h,o={})=>new THREE.WebGLRenderTarget(max(1,w|0),max(1,h|0),{type:THREE.HalfFloatType,depthBuffer:false,...o});
+ function build(rich){
+ built=rich; for(let t of [rt,half,ray,...mips])t?.dispose();
+ // The middle tier renders at three quarters size, which costs about the same as no finishing at all.
+ VW=view.width;VH=view.height;let k=rich>1?1:.75;W=Math.round(VW*k);H=Math.round(VH*k);rt=tex(W,H,{samples:rich>1?4:2,depthBuffer:true});rt.isXRRenderTarget=true;rt.texture.colorSpace=THREE.SRGBColorSpace;
+ if(rich>1)rt.depthTexture=new THREE.DepthTexture(W,H,THREE.UnsignedIntType);half=tex(W/2,H/2);ray=tex(W/4,H/4);
+ mips=[2,4,8,16,32,64].map(n=>tex(W/n,H/n))
+ }
+ function run(m,to,from){card.material=m;if(from){U.src.value=from.texture;U.px.value.set(1/from.width,1/from.height)}renderer.setRenderTarget(to);renderer.render(flat2,eye)}
+ const choice=()=>$('lookOption').value;
+ return {
+ get level(){return choice()==='low'?0:choice()==='high'?2:level},
+ begin(){let now=this.level;if(!now)return null;if(VW!==view.width||VH!==view.height||built!==now)build(now);env.vpScale.value*=H/VH;return rt},
+ finish(){
+ let now=performance.now(),gap=now-last;last=now;
+ // Automatic mode steps down when frames stay slow. Pauses and tab switches do not count.
+ if(gap<900&&choice()==='auto'&&level){slow+=(Math.min(gap,120)-slow)*.05;if(slow>23){if(!since)since=now;else if(now-since>2500){level--;slow=since=0;try{localStorage.setItem('bf.lookAuto',level)}catch{}}}else since=0}
+ let rich=min(built,this.level);if(!rich||renderer.getRenderTarget()!==rt)return;
+ renderer.info.autoReset=false;U.rich.value=rich;U.time.value=clock;U.world.value=level_();U.depth.value=rt.depthTexture||null;U.lensK.value.set(lens.projectionMatrix.elements[0],lens.projectionMatrix.elements[5]);
+ if(rich>1){
+ U.px.value.set(1/W,1/H);run(shade,half);
+ let s=new THREE.Vector4(...sun,0).applyMatrix4(lens.matrixWorldInverse),facing=-s.z;
+ if(facing>.02)U.sunAt.value.set(.5+.5*s.x/facing*U.lensK.value.x,.5+.5*s.y/facing*U.lensK.value.y,clamp((facing-.1)*1.6));else U.sunAt.value.set(.5,.5,0);
+ run(beams,ray,rt)
+ }
+ run(pick,mips[0],rt);for(let i=1;i<mips.length;i++)run(down,mips[i],mips[i-1]);
+ for(let i=mips.length-1;i>0;i--)run(rise,mips[i-1],mips[i]);
+ U.ao.value=half.texture;U.shafts.value=ray.texture;U.glow.value=mips[0].texture;
+ run(finish,null,rt);U.px.value.set(1/W,1/H);renderer.info.autoReset=true
+ }
+ }
+})();
+function level_(){return level}
 function draw(proj,viewM,h,viewport){
  comfort.visible=!!(session&&flight&&$('shadeOption').value==='on'&&mode==='fight');
  if(comfort.visible)comfort.material.uniforms.intensity.value=.68*clamp(len(flight.vel)/9);
@@ -1428,8 +1550,9 @@ function draw(proj,viewM,h,viewport){
  panel3.matrix.fromArray([...r,0,...u,0,...n,0,...o,1]);panel3.matrixWorldNeedsUpdate=true;
  xrBuffer.viewport.set(viewport.x,viewport.y,viewport.width,viewport.height);
  renderer.setRenderTarget(xrBuffer)
- }else renderer.setRenderTarget(null);
- renderer.render(world,lens)
+ }else{let target=lookdev.begin();renderer.setRenderTarget(target);if(target)renderer.clear()}
+ renderer.render(world,lens);
+ if(!session)lookdev.finish()
 }
 function renderScreen(){
  renderer.setRenderTarget(null);renderer.setViewport(0,0,view.width,view.height);renderer.clear();
@@ -1535,6 +1658,8 @@ const lesson=()=>zone==='hall',explore=()=>zone==='sky',field=()=>zone!=='story'
 const prefs=['mouseOption','paceOption','turnOption','headingOption','shadeOption'];
 for(let id of prefs){try{let x=localStorage.getItem('bf.'+id);if(x!==null)$(id).value=x}catch{}$(id).onchange=()=>{try{localStorage.setItem('bf.'+id,$(id).value)}catch{}}}
 $('motion').onclick=()=>$('motionPanel').showModal();
+try{let x=localStorage.getItem('bf.lookOption');if(['auto','high','low'].includes(x))$('lookOption').value=x}catch{}
+$('lookOption').onchange=()=>{try{localStorage.setItem('bf.lookOption',$('lookOption').value)}catch{}};
 function setZone(z){
  zone=z;
  for(let b of document.querySelectorAll('[data-zone]'))b.setAttribute('aria-pressed',String(b.dataset.zone===z));
@@ -2351,6 +2476,7 @@ function enemyTick(e,dt){
  }
 }
 function updateVfx(dt){
+ for(let e of foes)if(e.hp<=0){e.fade=(e.fade??.8)-dt;if(e.fade>0&&Math.random()<dt*50)sparksAt(mad(e.p,up,Math.random()*1.4*e.size),e.kind==='seer'?violet:fire,1,.5)}
  for(let e of effects)e.time-=dt;effects=effects.filter(e=>e.time>0);
  for(let a of sparks){a.time-=dt;a.p=mad(a.p,a.v,dt);a.v[1]-=dt*6.4}
  sparks=sparks.filter(a=>a.time>0);for(let a of trails)a.time-=dt;trails=trails.filter(a=>a.time>0);
@@ -2827,7 +2953,7 @@ function foeArt(e){
  for(let i of [-1,1])ring(v,dir(clock*i*1.14),.84,.037,gold,1.23,24);
  cyl(e.p,.23,.71,.46,brass,8,true);ring(mad(e.p,up,.04),up,.94,.06,fire,1.2)
  }else{
- knight(feet,e.yaw,e.size,e.kind,e.clock,e.move,wind,e.swing/.31,e.hit,e.phase===2?1:0,e.master||lesson()||e.kind==='guard'||e.kind==='blade'?e:null);
+ let from=idx;knight(feet,e.yaw,e.size,e.kind,e.clock,e.move,wind,e.swing/.31,e.hit,e.phase===2?1:0,e.master||lesson()||e.kind==='guard'||e.kind==='blade'?e:null);casts.push([from/10,(idx-from)/10]);
  if(player.tin&&e.wind)ring(q,unit(sub(head,q)),.73,.052,wind>.43?red:gold,1.2,32,wind);
  if(e.wind){let w=mad(q,up,.94*e.size),t=wind>.685?red:gold;
  ring(mad(e.p,up,.038),up,.68*e.size,.044,t,1.24,30,wind);
@@ -2947,7 +3073,10 @@ function gameArt(){
  flareLight=level===5?[0,4,-5]:mad(head,forward,1.7);
 
  aim=target(handR,34,.18);beam=target(handL,35,.22);
- for(let e of foes)if(e.hp>0)foeArt(e);
+ for(let e of foes)if(e.hp>0)foeArt(e);else if(e.fade>0&&e.kind!=='chime'&&!field()){
+ let f=e.fade/.8;knight(mad(e.p,up,-(1-f)*(1-f)*1.9*e.size),e.yaw+(1-f)*.7,e.size,e.kind,e.clock,0,0,0,f>.72?1:0,0,null);
+ shine(mad(e.p,up,.5),e.kind==='seer'?violet:fire,2.2*e.size,f*.8);ring(mad(e.p,up,.05),up,(1.2-f)*1.5*e.size,.05*f,gold,1.3,30)
+ }
  if(double){let a=double.p;for(let j=0;j<10;j++)ring(mad(a,up,.16+j*.17),up,.17+.12*sin(j*.38),.027,violet,1.18,20);gem(mad(a,up,1.83),.183,.28,ice,1);shine(mad(a,up,1),violet,2.3,1.16)}
  for(let e of zones){let a=mad(e.p,up,.032);ring(a,up,e.r,.083,red,1.32);ring(a,up,e.r*e.time/1.62,.059,fire,1.24);for(let j=0;j<12;j++)gem(mad(a,dir(T*j/12),e.r),.04,.17,red,1.4)}
  for(let b of bolts){gem(b.p,.131,.14,b.c,1.8);ray(b.p,mad(b.p,b.v,-.12),.026,b.c,1.4);shine(b.p,b.c,1.58,1.45)}
