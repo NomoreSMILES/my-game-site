@@ -33,6 +33,11 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 #motionPanel{width:min(430px,90vw)}#motionPanel label{display:block;margin-top:16px;color:#f9d8a3}#motionPanel select{margin-top:5px}#motionPanel button{margin-top:22px}
 @media(max-width:650px){#options{gap:2px}#options button{font-size:.76rem;padding:6px}.desc{font-size:.83rem}}
 #school:not([hidden]){display:flex}#school button{flex:1;padding:6px;font-size:14px}#school button[aria-pressed=true]{color:#ffdc98;border-bottom:2px solid #ffdc98;background:#493222}#school+select{font-size:15px}
+#codex{margin:20px 0;padding:16px;border-block:1px solid #ecc08347;background:#9edbfa08}
+#codex label{display:flex;align-items:center;justify-content:space-between;color:#e8c997;gap:8px;flex-wrap:wrap}
+#codex p{margin:10px 0;line-height:1.48}
+#codex summary{color:#99e5df;cursor:pointer;padding:.42em 0}#codex b{color:#f5d99c}
+#codex small{color:#a8d6e6}
 </style></head><body>
 <canvas id="view"></canvas><canvas id="hud"></canvas>
 <div id="home"><main>
@@ -91,30 +96,37 @@ h1{font-weight:400;letter-spacing:.052em;margin:3px 0 0;line-height:1.07}
 <label>Quest turning<select id="turnOption"><option value="30">Snap 30°</option><option value="45">Snap 45°</option><option value="0">Smooth</option></select></label>
 <label>Quest walking direction<select id="headingOption"><option value="head">Where you look</option><option value="hand">Left controller</option></select></label>
 <label>Quest comfort shading<select id="shadeOption"><option value="on">Dim edges while flying</option><option value="off">Off</option></select></label>
+<label>VR sword angle<select id="bladePitch"><option value="26">Forward · 26°</option><option value="0">Straight · 0°</option><option value="-15">Low · −15°</option><option value="48">Raised · 48°</option><option value="72">Upright · 72°</option></select></label>
+<label>VR flight<select id="flightInput"><option value="sweep">Hold RT and sweep</option><option value="point">Point and tap RT</option></select></label>
+<label>Spren conversation<select id="banter"><option value="speak">Voice and captions</option><option value="text">Captions only</option><option value="off">Off</option></select></label>
 <label>Desktop graphics<select id="lookOption"><option value="auto" selected>Automatic</option><option value="high">High</option><option value="low">Low</option></select></label>
 <form method="dialog"><button class="soft primary">Done</button></form></dialog>
 <dialog id="guide"><h2>Field guide</h2><p>Start in the tutorial for a guided lesson. Explore opens the archipelago. Choose Combat or Powers in the tutorial. The story keeps its own checkpoints.</p>
-<p><b>Duel</b> challenges Veyr in the Glass Court. He blocks repeated attacks, changes direction mid-swing and fights faster below half health. Cross swords to block, move your blade into a cut to parry, or squeeze Guard just before impact. Release Guard to counter. In the duel, right trigger attacks instead of flying. After the fight press right trigger or Enter for a rematch.</p>
+<section id="codex"><label>Training notes <select id="readKit"></select></label><div id="readPowers"></div></section>
+<p><b>Duel</b> challenges Veyr in the Glass Court. He blocks repeated attacks, changes direction mid-swing and fights faster below half health. Cross swords to block, move your blade into a cut to parry, or squeeze Guard just before impact. Release Guard to counter. Change cut direction to fill the gold ring and break his guard. Windrunners and Skybreakers can take the fight into the air. Veyr follows after a short delay. Dive into a cut to hit his guard harder. After the fight press right trigger or Enter for a rematch.</p>
 <table><thead><tr><th>Action</th><th>Quest</th><th>Desktop</th></tr></thead><tbody>
 <tr><td>Move / turn</td><td>Left / right stick</td><td>WASD / mouse</td></tr>
 <tr><td>Sprint</td><td>Click left stick</td><td>Shift</td></tr>
 <tr><td>Jump / dodge</td><td>A / A while moving</td><td>Space / Space while moving</td></tr>
-<tr><td>Fly / steer</td><td>Point right, trigger</td><td>Click / hold W</td></tr>
-<tr><td>Boost</td><td>Double-tap trigger</td><td>Hold Shift</td></tr>
+<tr><td>Fly / steer</td><td>Hold RT, sweep, release</td><td>Click / hold W</td></tr>
+<tr><td>Boost</td><td>Longer sweep or both hands</td><td>Hold Shift</td></tr>
 <tr><td>Hover</td><td>A</td><td>Space or S</td></tr>
 <tr><td>Rise / sink in hover</td><td>Right stick up / down</td><td>Space / Shift</td></tr>
-<tr><td>Attack</td><td>Right trigger at foe</td><td>Click at foe or J</td></tr>
+<tr><td>Cut / throw coin</td><td>Swing blade / RT</td><td>Click at foe or J</td></tr>
+<tr><td>Lightweaving</td><td>Hold LT and draw</td><td>Hold Q and aim</td></tr>
+<tr><td>Flare at full charge</td><td>X</td><td>X</td></tr>
 <tr><td>Guard</td><td>Right grip</td><td>Right click</td></tr>
 <tr><td>Push / Pull or Surges</td><td>Left trigger / grip</td><td>Q / E</td></tr>
 <tr><td>Metals / spren</td><td>Y</td><td>C</td></tr>
 <tr><td>Interact / talk</td><td>A</td><td>F</td></tr>
 <tr><td>Replies</td><td>Right / left trigger</td><td>Enter / Q</td></tr>
 <tr><td>Voice note</td><td>Click right stick</td><td>N</td></tr><tr><td>Pause / map</td><td>Menu or B</td><td>P</td></tr></tbody></table>
-<p><b>Flight</b> uses Gravitation and is available to Windrunners and Skybreakers. Tap once to cruise. Double or triple tap in the same direction to boost. Faster speeds spend more Stormlight. Tap once to return to cruise, hold to steer, brake to hover and aim down to land. Look around freely after releasing. On foot, Space or A jumps, dodges while you move and steps back from a nearby foe. X flares at full charge.</p>
+<p><b>Flight</b> belongs to Windrunners and Skybreakers. On Quest, hold the right trigger, sweep your right hand about 12 cm in the direction you want to fall, then release. A longer sweep gives a double Lashing. Move both hands together for a triple. Press A to hover and sweep down to land. Movement settings also offer point-and-tap flight. On desktop, click open sky and use W to steer. Double or triple taps boost in point mode. Boosting costs Stormlight. In the Glass Court, even hovering costs light.</p>
+<p><b>Lightweaving</b> starts at your left hand. Draw until the line turns gold, then release. A loop makes a long-lived wisp, a tall stroke creates a sentinel, and a horizontal sweep sends a swift darting across the fight. Each drawing spends 25 Stormlight.</p>
 <p><b>Edgedancers and Dustbringers</b> cast Abrasion to glide. Steer with the left stick or WASD. Guard or cast again to stop.</p>
 <p><b>Game controller</b> on desktop: sticks move and look, right trigger attacks or flies, left trigger guards. A dodges or brakes, X interacts, Y opens metals or summons the blade, B uses your Ideal. The bumpers Push and Pull or cast Surges.</p>
 <p><b>Mistborn</b> throw coins with the right trigger or click. Drop one at your feet by aiming down. Steel pushes off a grounded coin or metal anchor. Aim at one coin to Pull it, aim into empty space to recall the whole pouch, or walk over a coin to pick it up. You carry 12 per chapter. Hold left grip or E after a toss to lock onto a coin. Steer with the left stick or WASD and release to launch. Tap to Pull instead. In a metal lesson, tap Y near the target to burn the suggested metal. Aim either hand at a nearby enemy to use Chromium and Nicrosil. Hold C or Y, aim the mouse or right stick and release to burn a metal. While holding, tap right click or right grip for the second set. On desktop 1–8 burn the first set instantly, Shift + 1–8 the second.</p>
-<p><b>Radiants</b> summon or dismiss their spren blade with C or Y. Attacking also summons it. Use the left hand to aim Surges. Raise guard just before impact for a parry.</p>
+<p><b>Radiants</b> summon or dismiss their spren blade with C or Y. On Quest, swing through your target. Set your sword angle under Movement. Your spren can chat when the blade is dismissed. Movement also lets you choose captions only or silence. Use the left hand to aim Surges. Raise guard just before impact for a parry.</p>
 <p><small>Bellfall is an unofficial, noncommercial fan game inspired by Brandon Sanderson’s Mistborn and The Stormlight Archive. The story, characters and art are original. Powers and travel between worlds are adapted for play.</small></p>
 <form method="dialog"><button class="soft primary">Got it</button></form></dialog>
 <button id="return" class="soft" hidden>Change path</button>
@@ -986,7 +998,20 @@ function buildLand(menu=false){
  for(let i=0;i<430;i++)dust.push([rand()*52-26,rand()*20,rand()*52-26])
 }
 // Faceted blades have a bright central edge and a dark fuller.
-function sword(a,b,w,col,alloy=dark,edge=null){
+// Length, blade width and width samples from forte to point. One silhouette per bond.
+const arms=[null,
+ ['Windward',1.35,.069,[1,.74,.62,.79,.51,0]],
+ ['Tribunal',1.43,.057,[1,.92,.68,.48,.32,0]],
+ ['Cinder',1.15,.088,[1,.63,1.07,.62,1.26,0]],
+ ['Willow',1.19,.06,[1,.7,.64,.8,.67,0]],
+ ['Prism',1.32,.077,[1,.52,.45,.53,.86,0]],
+ ['Mirage',1.22,.063,[1,.61,1.1,.61,1,0]],
+ ['Threshold',1.39,.064,[1,.84,.69,.68,.42,0]],
+ ['First Dawn',1.28,.075,[1,.6,.56,.93,1.19,0]],
+ ['Rampart',1.17,.099,[1,.98,.91,.93,.85,0]],
+ ['Concord',1.31,.085,[1,.76,.75,.86,1.06,0]]
+];
+function sword(a,b,w,col,alloy=dark,edge=null,order=0){
  let d=unit(sub(b,a)),u=edge?unit(mad(edge,d,-dot(edge,d))):unit(cross(d,[.13,.25,1]));if(len(u)<.1)u=unit(cross(d,abs(d[1])<.98?up:X));let f=unit(cross(u,d)),g=mad(a,d,w*1.45),h=mix(g,b,.79);
  // Up close the hilt gets a bound grip and a swept guard with jewelled tips.
  let fine=mode==='home'||dist(a,head)<2.6,pom=mad(a,d,-w*1.52);
@@ -995,6 +1020,32 @@ function sword(a,b,w,col,alloy=dark,edge=null){
  for(let s of [-1,1]){
  if(fine){let last=g,r=w*.36;for(let i=1;i<=5;i++){let t=i/5,q=mad(mad(g,u,s*w*2.7*t),d,w*(.15*t+.95*t*t*t)),n=w*(.36-.23*t);tube(last,q,r,n,brass,8,0,true);last=q;r=n}gem(mad(last,d,w*.1),w*.2,w*.3,col,1.2)}
  else tube(g,mad(mad(g,u,s*w*2.55),d,w*.81),w*.4,.014,brass,5);
+ if(order){
+ const profile=arms[order][3],x=order;
+ const P=(t,off,z=0)=>mad(mad(mix(g,b,t),u,w*off),f,z*w);
+ let bend=t=>x===4?2.23*t*t:x===6?.68*sin(t*T):x===1?-.63*t*t:x===8?-1.23*t*t:0;
+ let point=(i,m,mid)=>{let t=[0,.19,.41,.67,.865,1][i],j=bend(t);
+ return mid?P(t,j,m*(1-t)*.31):P(t,j+s*profile[i],0)};
+ for(let i=0;i<5;i++){
+ let j=point(i,0,false),k=point(i+1,0,false);
+ for(let m of [-1,1]){
+ let p=point(i,m,true),q=point(i+1,m,true);
+ quad(p,j,k,q,m===s?tint(col,.34):silver);
+ ray(p,q,w*.048,col,1.32);
+ if(i>0&&i<4&&[2,5,7,9].includes(x))ray(mix(p,j,.52),mix(q,k,.52),.003,gold,1.05)
+ }
+ ray(j,k,w*.057,col,1.29)
+ }
+ let crest=[0,3,1,3,2,2,2,1,2,1,3][x];
+ for(let j=0;j<crest;j++){
+ let out=P(.09+.046*j,s*(2.4-j*.48)),root=P(0,s*(1.62-.27*j)),v=P(.025,s*(2.26-j*.44));
+ if(x===9||x===2)out=P(-.08,s*2.01);
+ if(x===4||x===6||x===10){let q=P(-.12,s*.28);ray(v,q,.011,brass,.7)}
+ tri(root,out,v,silver,.36);ray(v,out,.007,col,1.24)
+ }
+ if(x===5||x===10||x===7)ring(P(.085,0,.43),f,w*(x===10?1.23:.75),.009,brass,.85,x===7?4:12);
+ continue
+ }
  let j=mad(g,u,w*s),k=mad(h,u,w*s*.63);
  for(let m of [-1,1]){let p=mad(g,f,w*m*.32),q=mad(h,f,w*m*.18);quad(p,j,k,q,m===s?alloy:silver);tri(q,k,b,alloy);ray(p,q,.052*w,col,1.4);ray(q,b,.039*w,col,1.25)}
  ray(j,k,w*.055,col,1.25);ray(k,b,w*.044,col,1.3)}
@@ -1004,6 +1055,7 @@ function knight(p,yaw,s,kind,t,walk=0,wind=0,swing=0,hit=0,phase=0,opponent=null
  let master=!!opponent?.master;
  let boss=kind==='boss',mage=kind==='seer',heavy=kind==='guard',trim=hit>0?ivory:boss||heavy?gold:silver,metal=hit>0?silver:boss?[.145,.158,.202]:mage?[.16,.086,.21]:[.105,.158,.23],aura=mage?violet:phase?red:fire;
  if(master){aura=phase?fire:ice;metal=hit>0?silver:[.072,.107,.183];trim=gold}
+ if(opponent?.smoke>0){metal=[.35,.34,.36];trim=silver;aura=ivory}
  let V=(x,y,z)=>add(p,mul(rot([x,y,z],yaw),s)),D=(x,y,z)=>mul(rot([x,y,z],yaw),s),L=(a,b,w,v,c,n=7,g=0)=>tube(a,b,s*w,s*v,c,n,g,true);
  let bob=.018*sin(t*2.5)+walk*.038*cos(t*2),torso=(x,y,z)=>V(x,y+bob,z),b=torso,cap=b(0,1.61,-.165);
  if(boss||mage||master){
@@ -1073,6 +1125,41 @@ resize();addEventListener('resize',resize);
 const names=['','Rill','Kest','Fleck','Tangle','Glint','Loop','Orris','Facet','Basalt','Peal'];
 const hues=[gold,ice,silver,fire,mint,green(),violet,blue,ivory,gold,[1,.54,.14]];
 function green(){return [.21,1,.77]}
+// A companion speaks from its place in the world. Leave space for story dialogue.
+const remarks=[null,
+ [1.22,1.09,'Race you to that cloud.','I like the wind in your sleeves.','Do you think the sky ends?','Falling is easy. Pick where to stop.'],
+ [.82,.94,'I counted three ways out.','A vow is a direction, too.','You missed a spot on your boots.','What would you do without rules?'],
+ [1.13,1.12,'May I burn just one thing?','There’s a spark in that stone.','I was being careful. Mostly.','Ash looks like snow from here.'],
+ [1.32,1.04,'That crack could grow a whole garden.','Wait. I lost a leaf.','Remember the little ones.','Imagine skating in the rain!'],
+ [.92,.88,'You see more when you stop.','What did you notice just then?','Even the dust catches light.','Some truths need time to grow.'],
+ [1.23,.96,'Draw me a door to somewhere odd.','I have eleven sides today.','Is a shadow a little lie?','Sketch a loop. See what follows.'],
+ [.78,.93,'I wonder what this was before.','Every doorway goes both ways.','Is that stone afraid of heights?','A good question changes things.'],
+ [1.06,1.12,'Let’s take the long way.','What would you build up here?','Look at all that room to run.','No map for this part. Good.'],
+ [.69,.85,'The stone remembers every step.','I like the ground. It stays put.','Lean on me if you need to.','We can hold this place.'],
+ [.76,.84,'I can hear the city breathing.','Every bridge begins on one side.','You never walk quite alone.','Listen for the space between bells.']
+];
+let chat=null,chatDelay=10,remarkIndex=Array(11).fill(0);
+function hush(){
+ if(chat?.spoken)try{window.speechSynthesis.cancel()}catch{}
+ chat=null
+}
+function companion(dt){
+ if(mist()||player.drawn||player.form||notebook.alive()||wheel||handLost||$('banter').value==='off'||document.hidden||nearby||ride||sketch){hush();return}
+ if(chat){if(clock>=chat.until)hush();return}
+ if((chatDelay-=dt)>0||alertTime>0||!guide||living().some(e=>e.wind||!field()&&dist(e.p,body())<8)||duel())return;
+ let [pitch,rate,...lines]=remarks[selected],words=lines[remarkIndex[selected]++%lines.length];
+ chat={words,until:clock+4.9};chatDelay=55+Math.random()*25;
+ if(!sound||$('banter').value!=='speak')return;
+ // Each spren keeps a distinct call even on headsets without speech synthesis.
+ let key=[0,587,277,440,659,370,554,330,493,220,247][selected],interval=[0,1.5,.75,1.26,1.335,1.12,1.59,.84,1.68,.67,1.5][selected];
+ tone(key,.19,.021,'sine',key*1.025);tone(key*interval,.31,.019,'sine',key*interval*.99,.11);
+ if(window.speechSynthesis)try{
+ let synth=window.speechSynthesis,voices=synth.getVoices(),en=voices.filter(v=>v.localService&&/^en/i.test(v.lang));
+ if(!en.length||synth.speaking)return;
+ let voice=new SpeechSynthesisUtterance(words);voice.lang='en-US';if(en.length)voice.voice=en[(selected-1)%en.length];
+ voice.volume=.66;voice.pitch=pitch;voice.rate=rate;chat.spoken=voice;synth.speak(voice)
+ }catch{}
+}
 function drift(dt){
  if(!selected)return;
  let ahead=unit(flat(forward));if(len(ahead)<.05)ahead=[0,0,-1];
@@ -1411,7 +1498,7 @@ function scene(){
  let portrait=ratio<1||winW<=760,x=portrait?0:ratio*1.022;
  head=portrait?[0,12.21,8.48]:[0,12.89,5.52];forward=dir(0,portrait?-.19:-.047);let p=[x,11.044,1.32];
  shadow(p,.54);wander(p,1.52,hues[selected],true);flareLight=add(p,[-.81,1.35,-.41]);
- if(selected){sword(add(p,[-.441,1.39,-.273]),add(p,[-1.57,3.26,-.58]),.097,hues[selected],blue);spirit(add(p,[.91,2.63+.18*sin(clock*2),.02]),selected,2.1)}
+ if(selected){sword(add(p,[-.441,1.39,-.273]),add(p,[-1.57,3.26,-.58]),arms[selected][2]*1.35,hues[selected],blue,null,selected);spirit(add(p,[.91,2.63+.18*sin(clock*2),.02]),selected,2.1)}
  else for(let j=0;j<6;j++){let a=add(p,[1.08*sin(j+clock*.22),1.27+.56*sin(j*3.4+.6*clock),.72*cos(j+clock*.22)]);cyl(a,.019,.065,.065,gold,9,.86,true);shine(a,gold,.4,.89);ray(add(p,[-.55,1.34,.03]),a,.002,blue,1.3)}
  }else gameArt();
  for(let p of hearth)if(dist(p,head)<37)shine(p,level&&level!==5?ice:gold,level===5?1.45:2,.86);
@@ -1597,18 +1684,18 @@ function burn(i,held=null){
 function cycle(){
  if(mode!=='fight')return;
  if(mist()){startWheel();return}
-let p=player;p.drawn=!p.drawn;oldSword=null;trails=[];p.form=.48;p.needBlade=0;
+let p=player;p.drawn=!p.drawn;hush();oldSword=null;trails=[];p.form=.48;p.needBlade=0;
  sparksAt(handR.p,hues[selected],session?6:15,.54);chime(p.drawn?493:329);say(p.drawn?names[selected]+'   ·   Shardblade summoned':names[selected]+'   ·   Blade dismissed')
 }
 function ability(i){return kit===kits[0]?metalPairs[player.pair][i]:kit[i+1]}
 
 const powers={
 
- Aluminum:['Purge your reserves to clear hostile spells',silver,0],
+ Aluminum:['Extinguish all your burns, including time bubbles',silver,0],
  Duralumin:['Prime your next burn for a full-reserve burst',gold,4],
  Chromium:['Leech power and stop an enemy casting',mint,16],
  Nicrosil:['Overload a foe and discharge its power',red,25],
- Gold:['See a past self at the nearest lost cache',gold,12],
+ Gold:['See a gold echo of your earlier path',gold,12],
  Electrum:['See a possible future and evade the next hit',ice,27],
  Cadmium:['Slow everyone inside a bubble at your aim',violet,24],
  Bendalloy:['Speed bubble around you slows the outside',blue,30],
@@ -1622,11 +1709,11 @@ const powers={
  Bronze:["Read enemy pulses to expose weak points",violet,29],
  Steel:["Push a coin or kick off planted metal",gold,10],
  Iron:["Pull armor close or travel to a blue anchor",ice,20],
- Adhesion:["Pin a group to the paving",ice,23],
+ Adhesion:["Bind foes to stone. Windrunners also draw bolts to it",ice,23],
  Gravitation:["Lift a foe, then slam it down",blue,24],
  Division:["Ignite a cluster of enemies",fire,28],
  Abrasion:["Steer your slide and brake with Guard",mint,23],
- Progression:["Regrow health and raise thorns",mint,34],
+ Progression:["Heal over time and entangle nearby foes",mint,34],
  Illumination:["Draw attackers to a luminous double",violet,25],
  Transformation:["Turn armor to smoke and expose a target",gold,27],
  Transportation:["Blink through a rift and strike on arrival",violet,21],
@@ -1638,7 +1725,7 @@ const kits=[
  ['Windrunner','Gravitation','Adhesion','Updraft','Airborne foes take stronger cuts.'],
  ['Skybreaker','Gravitation','Division','Verdict','Your strikes finish weakened foes.'],
  ['Dustbringer','Division','Abrasion','Kindling','Flames last longer.'],
- ['Edgedancer','Abrasion','Progression','Slipstream','Each blink restores health.'],
+ ['Edgedancer','Abrasion','Progression','Slipstream','Sliding through a foe restores health.'],
  ['Truthwatcher','Progression','Illumination','Insight','Your double heals you when hit.'],
  ['Lightweaver','Illumination','Transformation','Afterimage','Exposed foes take extra damage.'],
  ['Elsecaller','Transformation','Transportation','Threshold','Rift blasts reach farther.'],
@@ -1662,7 +1749,7 @@ let martial=false,bladeVelocity=0,duelResult='',duelHits=0,duelParries=0;
 const duel=()=>zone==='duel';
 let zone='sky',flight=null,walkSpeed=[0,0,0],wheel=null,training=0,lessonTime=0,lessonHit=false,waypoint=0,lapStart=0,lapCount=0,lapBest=0,visited=new Set(),lastSpot='',course=false,showHelp=0,castName='',castTime=0,showAnchor=0,focusActor=null;
 const lesson=()=>zone==='hall',explore=()=>zone==='sky',field=()=>zone!=='story',lash=()=>selected===1||selected===2,canFly=()=>lash();
-const prefs=['mouseOption','paceOption','turnOption','headingOption','shadeOption'];
+const prefs=['bladePitch','flightInput','banter','mouseOption','paceOption','turnOption','headingOption','shadeOption'];
 for(let id of prefs){try{let x=localStorage.getItem('bf.'+id);if(x!==null)$(id).value=x}catch{}$(id).onchange=()=>{try{localStorage.setItem('bf.'+id,$(id).value)}catch{}}}
 $('motion').onclick=()=>$('motionPanel').showModal();
 try{let x=localStorage.getItem('bf.lookOption');if(['auto','high','low'].includes(x))$('lookOption').value=x}catch{}
@@ -1680,7 +1767,7 @@ function choose(i){
  selected=i;let a=kits[i];$('mist').setAttribute('aria-pressed',String(!i));$('rad').setAttribute('aria-pressed',String(!!i));$('orderBox').hidden=!i;
  if(i)$('order').value=String(i);
 
- $('details').innerHTML=i?'<strong>'+names[i]+'</strong> &nbsp; · &nbsp; '+a[1]+' &amp; '+a[2]:'<strong>Steel &amp; Iron</strong> &nbsp; · &nbsp; Instant metal burns';
+ $('details').innerHTML=i?'<strong>'+names[i]+'</strong> &nbsp; · &nbsp; '+a[1]+' &amp; '+a[2]+' &nbsp; · &nbsp; '+arms[i][0]:'<strong>Steel &amp; Iron</strong> &nbsp; · &nbsp; Instant metal burns';
  if(explore())$('hook').textContent=lash()?'Fly through the golden gates or chart your own course across Stormreach.':i===0?'Toss a coin and Steelpush off it to cross the islands. Pull it back with Iron.':[3,4].includes(i)?'Glide across Stormreach with Abrasion. Follow the causeways to the outer islands.':'Cross the bridges of Stormreach and practice your Surges on the training guards.';
  lessonMenu(i);$('details').hidden=lesson();
  if(duel())$('hook').textContent='Face Veyr, master of the Glass Court. '+(i?'Read his feints. Cross blades or time your guard, then counter.':'Aim coins at his armor. Try Atium or trap him in a time bubble.');
@@ -1691,8 +1778,16 @@ function choose(i){
 }
 kits.slice(1).forEach((a,i)=>$('order').add(new Option(a[0]+'   —   '+a[1]+' + '+a[2],i+1)));
 $('mist').onclick=()=>choose(0);$('rad').onclick=()=>choose(+$('order').value||1);$('order').onchange=e=>choose(+e.target.value);selected=1;for(let id of ['martial','arcane'])$(id).onclick=()=>{martial=id==='martial';lessonMenu(selected)};$('levels').onchange=()=>levelPick=+$('levels').value;setZone('sky');
-$('help').onclick=()=>$('guide').showModal();
-function unlock(){try{audio??=new AudioContext();audio.resume()}catch{}}
+kits.forEach((k,i)=>$('readKit').add(new Option(k[0],i)));
+function readKit(i){
+ let kit=kits[i],entry=m=>'<p><b>'+m+'</b> &nbsp; '+powers[m][0]+'. <small> · '+powers[m][2]+' '+(i?'light':'reserve')+'</small></p>';
+ let intro=i?'<p>'+names[i]+' becomes <b>'+arms[i][0]+'</b> · '+arms[i][1].toFixed(2)+' m</p>'+entry(kit[1])+entry(kit[2])+'<p><small>Practice</small> &nbsp; '+trials[i][2]+'.</p>':
+ ['Steel & Iron','Physical','Mental','Enhancement','Time','Rare metals'].map((group,j)=>'<details '+(j?'':'open')+'><summary>'+group+'</summary>'+metalPairs.flat().slice(...[[0,2],[2,4],[4,8],[8,12],[12,16],[16,18]][j]).map(entry).join('')+'</details>').join('');
+ $('readPowers').innerHTML=intro+'<p><b>X &nbsp; · &nbsp; '+kit[3]+'</b> &nbsp; '+signatures[i]+'</p>';
+}
+$('readKit').onchange=()=>readKit(+$('readKit').value);
+$('help').onclick=()=>{$('readKit').value=selected;readKit(selected);$('guide').showModal();$('guide').scrollTop=0};
+function unlock(){try{window.speechSynthesis?.getVoices()}catch{}try{audio??=new AudioContext();audio.resume()}catch{}}
 function tone(f,d=.2,k=.05,type='sine',to=0,delay=0){
  if(!sound||!audio)return;
  let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;
@@ -1701,7 +1796,7 @@ function tone(f,d=.2,k=.05,type='sine',to=0,delay=0){
  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.02)
 }
 function chime(f=196){[1,2.01,2.72,4.08,5.41].forEach((v,i)=>tone(v*f,3.9/(1+.36*i),.078/(1+i),'sine',v*f*.994))}
-$('sound').onclick=()=>{sound=!sound;$('sound').querySelector('span').textContent=sound?'Sound on':'Sound off';if(sound){unlock();chime(330)}};
+$('sound').onclick=()=>{sound=!sound;$('sound').querySelector('span').textContent=sound?'Sound on':'Sound off';if(sound){unlock();chime(330)}else hush()};
 // Standard-layout game controller on desktop. Buttons reuse the keyboard bindings so both stay in step.
 const pad={g:null,x:0,z:0,was:[],keys:{},run:false,nav:0};
 // Prompts are written for the keyboard. While the pad is in use they are translated as they are drawn.
@@ -1814,17 +1909,18 @@ const missions=[
 function chapter(n){return n<6?0:n<10?1:n<14?2:3}
 const starts=[[0,14],[0,9.2],[-2,-6],[14.8,-21],[1,-30],[-2,-46],[0,13],[1,3],[0,-12],[0,-52],[0,13],[-2,4],[8,-29],[0,-52],[0,13],[0,-20],[0,-36],[0,-50]];
 function newRun(){
+ hush();chatDelay=9;
  kit=kits[selected];let a=!field()&&$('resume').checked&&readSave();
  step=a?.n??0;flags=a?.flags||{};won=a?.won||0;parries=a?.parries||0;saved=a?.saved||0;page=0;ending=flags.end||0;
  notice('');$('home').hidden=true;beginChapter()
 }
 function beginChapter(){
- coins=[];guide=null;hook=null;
+ sweep=sketch=null;coins=[];guide=null;hook=null;
  flight=wheel=null;walkSpeed=[0,0,0];showHelp=castTime=0;level=field()?(explore()?4:5):chapter(step);buildLand();wave=gateOpen=ride=0;recital=[];boatZ=step===9?-45:-24.5;
 
  player={airtime:0,pair:0,tin:0,copper:0,pewter:0,hp:100,power:100,charge:0,guard:false,parry:0,cd:0,blink:0,cast:[0,0],armor:0,iFrame:0,flare:0,slash:0,chain:0,combo:0,riposte:0,buffer:0};
 
- Object.assign(player,{drawn:false,form:0,rise:0,height:0,vision:0,future:0,aug:0,echo:0,bubble:null});
+ Object.assign(player,{bronze:0,footpath:[],drawn:false,form:0,rise:0,height:0,vision:0,future:0,aug:0,echo:0,bubble:null});
  player.cooldowns=metalPairs.map(()=>[0,0]);player.pair=page;player.cast=player.cooldowns[page];
  foes=[];bolts=[];effects=[];sparks=[];trails=[];zones=[];aim=beam=double=oldSword=null;
 
@@ -1945,7 +2041,7 @@ let lastAction=0,hitStop=0,shake=0,sprint=false;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 // Freeze the world for a few frames on contact. The desktop view also kicks; a headset view never does.
 function impact(k){hitStop=max(hitStop,.035+.05*k);if(!session&&!calm.matches)shake=max(shake,k)}
-function change(s){hitStop=0;letGo(true);oldSword=null;bladeVelocity=0;if(player?.skate&&s!=='fight')stopGlide();wheel=null;walkSpeed=[0,0,0];if(flight)flight.source=null;mode=s;storyAge=0;lastAction=performance.now();leftHeld=rightHeld=false;player.guard=false;keys={};$('return').hidden=!!session||!['pause','dead','end'].includes(s)}
+function change(s){hush();sweep=sketch=null;hitStop=0;letGo(true);oldSword=null;bladeVelocity=0;if(player?.skate&&s!=='fight')stopGlide();wheel=null;walkSpeed=[0,0,0];if(flight)flight.source=null;mode=s;storyAge=0;lastAction=performance.now();leftHeld=rightHeld=false;player.guard=false;keys={};$('return').hidden=!!session||!['pause','dead','end'].includes(s)}
 
 function advance(alt=false){
  // A click or trigger pull left over from the fight must not dismiss the screen it ended on.
@@ -2012,7 +2108,7 @@ function pause(){if(mode==='pause'){change(previousMode);if(!session)lock();retu
  board=session?anchorPanel():null;
  if(!session&&document.pointerLockElement)document.exitPointerLock()}}
 function leave(){if(session){session.end().catch(()=>{});return}toMenu()}
-function toMenu(){notebook.stop();mode='home';preview=false;wheel=flight=null;setZone(zone);keys={};leftHeld=rightHeld=false;oldSword=null;xrInputs={};xrButtons={};$('return').hidden=true;$('home').hidden=false;document.exitPointerLock?.();ctx.clearRect(0,0,winW,winH)}
+function toMenu(){hush();notebook.stop();mode='home';preview=false;wheel=flight=null;setZone(zone);keys={};leftHeld=rightHeld=false;oldSword=null;xrInputs={};xrButtons={};$('return').hidden=true;$('home').hidden=false;document.exitPointerLock?.();ctx.clearRect(0,0,winW,winH)}
 $('return').onclick=leave;
 function target(hand,reach=22,arc=.22,pool=living()){
  let best=null,highest=0;
@@ -2030,7 +2126,7 @@ function hurt(e,n,c=ivory,physical=false){
  if(field()&&!e.master&&e.hp<150)e.hp=e.max;
  if(exposedBoss(e)){say('Break both amber chimes',.82);return}
  if(e.master&&physical&&mist()&&!e.open&&!e.stun)n*=.85;
- if(e.kind==='guard'&&physical&&!e.stun&&!e.open)n*=.66;
+ if(e.kind==='guard'&&physical&&!e.stun&&!e.open&&!e.smoke)n*=.66;
  if(e.master){e.stun=min(e.stun,.94);e.open=min(e.open,1.2);e.wait=min(e.wait,1.28)}
  if(e.open&&!e.master)n*=kit[0]==='Lightweaver'?2.2:1.52;
  if(e.air>.1&&kit[0]==='Windrunner')n*=1.72;
@@ -2042,7 +2138,7 @@ function hurt(e,n,c=ivory,physical=false){
  e.hp=e.max*.55;e.phase=1;e.wind=0;e.stun=1.4;spawn('chime',-5,-41);spawn('chime',5,-41);spawn('blade',.4,-44);chime(110);say('The bell shields him. Break both chimes!',3.2);
  }
  if(e.hp<=0){
- if(e.master){duelResult='Victory';change('result');chime(784);return}
+ if(e.master){duelResult='Victory';saveDuel();change('result');chime(784);return}
  chapterKills++;won++;sparksAt(center(e),c,26,1.8);fx(e.p,c,1.8,.45);tone(136,.46,.13,'triangle',36);player.hp=min(100,player.hp+8);player.power=min(100,player.power+22);
  if(e.kind==='chime'){saved++;chime(392);let b=boss();if(b&&!exposedBoss(b)){b.phase=2;b.stun=2.1;b.open=3;b.speed=1.83;say('His guard is broken. Strike!',2);fx(b.p,red,4)}}
  }
@@ -2064,7 +2160,7 @@ function incoming(n,e,blockable=true,projectile=false){
  say(projectile?'Bolt returned':'Perfect parry   ·   Counter now',1.22);chime(622);pulse('right',1,85);sparksAt(mad(handR.p,forward,.39),ice,21);return}
  n*=.24;tone(182,.16,.08,'triangle',76);charge(5)
  }
- if(p.armor>0){n*=.23;if(e)hurt(e,19,ice)}
+ if(p.armor>0){n*=.23;if(e)hurt(e,selected===9&&p.guard?36:19,ice)}
  if(p.flare&&kit===kits[0])n*=.5;else if(p.pewter)n*=.72;
  p.hp=max(0,p.hp-n);p.lastHit=clock;impact(1);flashHit=.36;p.iFrame=.44;pulse('left',.7,100);tone(127,.31,.18,'sawtooth',39);
  if(lesson())p.hp=max(p.hp,30);
@@ -2156,7 +2252,7 @@ function coinTick(dt){
  let a=k.p;k.v[1]-=13.7*dt;k.p=mad(a,k.v,dt);
  if(!k.hit&&!k.drop)for(let e of living()){
  if(exposedBoss(e)||segmentDist(center(e),a,k.p)>e.size*.73)continue;
- k.hit=true;hurt(e,k.boost?61:34,gold,true);sparksAt(k.p,gold,6);k.v=mad(mul(k.v,-.09),up,1.7);
+ k.hit=true;hurt(e,k.boost?61*k.boost:34,gold,true);sparksAt(k.p,gold,6);k.v=mad(mul(k.v,-.09),up,1.7);
  if(lesson()&&task()==='Strike'&&e===trainingDummy)nextLesson();break
  }
  let f=max(0,floorAt(k.p[0],k.p[2]))+.035;
@@ -2206,7 +2302,7 @@ function glide(dt){
  move(d);let delta=dist(body(),old);p.skated+=delta;
  if(delta<len(d)*.12&&dt>.001){stopGlide();return}
  for(let e of living())if(!g.hits.has(e)&&segmentDist(e.p,old,body())<1.72&&abs(p.height-e.p[1])<1.6){
- g.hits.add(e);hurt(e,36,mint,true);e.stun=.9
+ g.hits.add(e);if(selected===4)p.hp=min(100,p.hp+(p.flare?14:6));hurt(e,36,mint,true);e.stun=.9
  }
  if(clock>g.trail){g.trail=clock+.055;let foot=[head[0],p.height+.05,head[2]];for(let s of [-1,1]){
  let a=mad(foot,cross(g.dir,up),.14*s);line(a,mad(a,g.dir,-1.28),mint,.017)
@@ -2221,8 +2317,9 @@ function attack(physical=false,contact=null){
  if(p.cd>0){if(!physical)p.queued=.32;return}
  p.queued=0;
  if(mist()&&!physical){toss();return}
- if(!mist()&&!p.drawn){cycle();p.cd=.16;p.queued=.3;return}
+ if(!mist()&&!p.drawn){if(!p.needBlade||clock>p.needBlade){say(session?'Y   ·   Summon your blade':'C   ·   Summon your blade');p.needBlade=clock+1.5}return}
  if(!mist()&&atLock()){p.slash=.28;openLock(true);return}
+ if(session&&!mist()&&!physical)return;
  if(!mist()&&!physical&&!session&&!p.landed){
  let e=target(handR,4.9,.18),gap=e?dist(e.p,body()):0;
  if(e&&gap>2.67&&gap<4.6&&abs(center(e)[1]-head[1])<1.94){p.lunge={e,t:.2};p.cd=.24;return}
@@ -2230,13 +2327,13 @@ function attack(physical=false,contact=null){
  p.chain=p.combo>0?(p.chain+1)%3:0;p.combo=1.06;p.cd=physical?.255:.36;p.slash=.28;
  let crit=p.chain===2||p.riposte>0, c=crit?gold:kit===kits[0]?silver:ice;
  let focus=target(handR,34,.18);
- let close=contact||(focus?(dist(focus.p,body())<(mist()?1.8:2.67)&&abs(center(focus)[1]-head[1])<1.94?focus:null):target(handR,mist()?1.87:2.85,.54)),e=close||focus;
+ let close=contact||(focus?(dist(focus.p,body())<(mist()?1.8:1.37+arms[selected][1])&&abs(center(focus)[1]-head[1])<1.94?focus:null):target(handR,mist()?1.87:2.85,.54)),e=close||focus;
  let q=e?center(e):mad(handR.p,handR.d,17);
  if(close){
  if(e.master&&masterBlock(e,physical))return;
  hurt(e,(physical&&!mist()?clamp(18+bladeVelocity*5,26,61):physical?39:30)*(crit?1.65:1),c,true);if(crit){knock(e,.88);e.stun=max(e.stun,e.kind==='boss'?.19:.55);for(let v of living())if(v!==e&&dist(v.p,e.p)<2.96)hurt(v,19,gold,true)}
  impact(crit?.8:.35);tone(124,.15,.115,'triangle',47);pulse('right',.8,65)}
- else if(!physical){if(e?.master){say('Close the gap  ·  within sword reach',.65);return}let b=mad(handR.p,handR.d,.14);if(mist()){fx(b,gold,.056,.19,'coin',q);tone(1277,.19,.043,'triangle',384)}line(b,q,mist()?gold:c,crit?.034:.016);fx(q,c,.28,.19);if(e)hurt(e,crit?32:18,c,true);pulse('right',.28,31)}
+ else if(!physical){if(e) say('Move within sword reach',.71);tone(172,.13,.024,'triangle',67);return}
  if(lesson()&&e&&e===trainingDummy&&(task()==='Strike'||task()==='Follow'&&followGuard()))nextLesson();
  if(p.riposte)p.riposte=0;
  tone(criticalFreq(crit),.19,.048,'triangle',82)
@@ -2269,28 +2366,107 @@ function landLash(){
  let p=player;p.airtime=p.rise=0;let y=max(0,floorAt(head[0],head[2]));shiftHeight(y-p.height);p.height=y;oldSword=null;weakTime=.11;fx(body(),ice,2.83,.41);p.iFrame=.32;
  for(let x of living())if(dist(x.p,body())<2.84){hurt(x,27,ice);knock(x,1.08)}
 }
+const signatures=[
+ 'Pewter doubles your strike damage and halves damage taken.',
+ 'Lift nearby foes. Cut them in the air for extra damage.',
+ 'Mark nearby enemies for judgment. Wounded foes take a finishing blow.',
+ 'Spread fire from the nearest fighters to their neighbors.',
+ 'Regrow health and refresh Abrasion. Slide through foes to heal further.',
+ 'Restore health and reveal weak points. A decoy can heal you when hit.',
+ 'Blind the guard with reflections. An active drawing lasts longer and exposes nearby foes.',
+ 'Step through a rift and dissolve the armor around your arrival.',
+ 'Shatter nearby stone and break free. Striking with Cohesion restores Stormlight.',
+ 'Harden your mantle and root the enemy. Blocking reflects a heavier blow.',
+ 'Bind the ground and recover health for each enemy caught. Gain a protective mantle.'
+];
 function special(){
  if(mode!=='fight')return;let p=player;
  if(p.charge<100){say('Flare   ·   '+Math.floor(p.charge)+'%');return}
  if(lesson()&&task()==='Flare')nextLesson();p.charge=0;p.flare=6;p.power=100;p.iFrame=.55;
- if(kit!==kits[0]){p.hp=min(100,p.hp+16);for(let e of living()){hurt(e,31,ice);knock(e,1.4);e.stun=1.1}}
- else{for(let e of living())if(dist(body(),e.p)<5){hurt(e,36,gold);knock(e,2.8)}}
- fx(body(),kit===kits[0]?gold:ice,11,.67);chime(392);pulse('right',.8,125);pulse('left',.8,125);say(kit===kits[0]?'Pewter flared   ·   Double damage':'Stormlight surge   ·   Free casts',2)
+ const a=body(),c=mist()?gold:hues[selected],around=(q,r)=>living().filter(e=>dist(e.p,q)<r&&!exposedBoss(e));
+ if(!mist()){p.hp=min(100,p.hp+14);p.cooldowns[0].fill(0)}
+ switch(selected){
+ case 0:p.pewter=6;break;
+ case 1:for(let e of around(a,7)){if(e.kind!=='chime')e.lift=1.43;e.wind=e.swing=0;fx(e.p,ice,1.15)}break;
+ case 2:for(let e of around(a,9)){e.open=3.2;e.fire=2;hurt(e,e.hp/e.max<.32?86:22,c)}break;
+ case 3:{
+ let group=new Set(around(a,6));for(let e of [...group])for(let x of around(e.p,4))group.add(x);
+ for(let e of group){e.fire=5;e.wind=0;hurt(e,28,fire);sparksAt(center(e),fire,16)}break
+ }
+ case 4:p.hp=min(100,p.hp+32);p.iFrame=1.5;if(p.skate)p.skate.hits.clear();break;
+ case 5:p.hp=min(100,p.hp+24);for(let e of around(a,11)){e.open=5;fx(e.p,c,1.3)}break;
+ case 6:{
+ if(double)double.time+=6;
+ for(let e of around(double?.p||a,8)){e.wind=e.swing=0;e.open=4.2;e.stun=1.5;fx(e.p,c,1.2)}break
+ }
+ case 7:blink(forward,3.6,'gate');for(let e of around(body(),5)){smokeArmor(e,6);hurt(e,22,c)}break;
+ case 8:p.iFrame=1.35;for(let e of around(a,6)){fx(e.p,c,1.4,.64,'spikes');knock(e,1.8);hurt(e,40,c);e.stun=1.25}break;
+ case 9:p.armor=8;for(let e of around(a,5)){e.pin=3.2;fx(e.p,c,1.25,.53,'spikes')}break;
+ case 10:p.armor=5;for(let e of around(a,7)){e.pin=4;e.wind=e.swing=0;p.hp=min(100,p.hp+8);fx(e.p,c,1.15)}break
+ }
+ fx(a,c,5,.67);chime(392);pulse('right',.8,125);pulse('left',.8,125);say(kit[3]+'   ·   '+(mist()?'Double damage':'Surges refreshed'),2)
+}
+function smokeArmor(e,t){
+ e.open=t;e.smoke=t;e.block=0;let q=center(e);sparksAt(q,silver,17);
+ for(let j=0;j<5;j++)fx(mad(mad(q,dir(j*2.4),.33),up,j*.13),silver,.48,.41+.1*j);
 }
 function segmentDist(p,a,b){let d=sub(b,a);return dist(p,mad(a,d,clamp(dot(sub(p,a),d)/(dot(d,d)||1))))}
-function cast(i,group=0,held=null){
+// Keep the pen stroke in space, then scale its outline into the illusion.
+function penTip(){return mad(handL.p,handL.d,session?.39:.78)}
+function sampleInk(){
+ let q=penTip(),s=sketch,prev=s.path.at(-1),gap=dist(prev,q);
+ if(gap<.012||s.path.length>=112)return;
+ if(gap>.62){sketch=null;return}
+ s.path.push(q);s.length+=gap;
+ if(!s.ready&&s.length>.19&&s.path.length>=4){s.ready=true;pulse('left',.46,49);tone(604,.1,.025)}
+}
+function finishInk(){
+ if(!sketch)return;
+ sampleInk();let s=sketch;sketch=null;
+ if(!s?.ready){say('Hold and draw a longer stroke',1.1);return}
+ let mean=mul(s.path.reduce(add,O),1/s.path.length),size=max(.05,...s.path.map(v=>dist(v,mean)));
+ let glyph=s.path.map(v=>mul(sub(v,mean),.51/size));
+ let type=dist(glyph[0],glyph.at(-1))<.41?'wisp':abs(sub(glyph[0],glyph.at(-1))[1])>.5?'sentinel':'swift';
+ cast(0,0,null,{glyph,type,dir:s.dir});
+}
+function decoyArt(){
+ if(sketch){
+ let p=sketch.path,c=sketch.ready?gold:violet;
+ for(let j=1;j<p.length;j++)ray(p[j-1],p[j],.006,c,1.31);
+ gem(p.at(-1),.014,.025,c,1.37);shine(p.at(-1),c,.17,.84)
+ }
+ if(!double)return;
+ let {p:a,glyph,type}=double;
+ let center=mad(a,up,1.33+.13*sin(clock*3)),c=type==='wisp'?gold:type==='swift'?ice:violet;
+ if(glyph){
+ let pts=glyph.map((v,i)=>add(center,rot(mad(v,up,.042*sin(i*.26+clock*4)),.25*sin(clock*2))));
+ for(let j=1;j<pts.length;j++)ray(pts[j-1],pts[j],.021,c,1.39);
+ for(let s of [-1,1]){
+ let tip=mad(center,[cos(double.angle)*s,.45*sin(6*clock),sin(double.angle)*s],.68);
+ tri(center,tip,mad(center,up,-.19),tint(c,.47),.83);ray(center,tip,.013,c,1.24)
+ }
+ if(type==='sentinel')wander(a,.92,violet,false,true);
+ else ring(a,up,.41,.017,c,1.24,26,.72,clock*3);
+ gem(center,.112,.207,c,1.51);shine(center,c,1.2,.61);
+ }else wander(a,1,teal,false,true)
+}
+function cast(i,group=0,held=null,ink=null){
  let p=player;if(mode!=='fight'||wheel)return;
  let cd=p.cooldowns[group];
- const name=mist()?metalPairs[group][i]:ability(i),[desc,c,cost]=powers[name],free=field()&&!duel()||!mist()&&p.flare>0;
+ const name=mist()?metalPairs[group][i]:ability(i),[desc,c,cost]=powers[name],free=(field()&&!duel()||!mist()&&p.flare>0)&&!(selected===6&&name==='Illumination');
  let who=target(handL,35,.22);
  if(name==='Abrasion'&&p.skate){stopGlide();return}
  if(name==='Gravitation'&&!who){
- if(duel()){say('Aim at Veyr to Lash him');return}
+ if(useSweep()){say('Hold RT and sweep to Lash yourself');return}
  if(lesson()&&!flightDrill()){say('Aim directly at the guard');return}
  steer(session?handL.d:forward,'left');return
  }
  if(cd[i]>.01){say(name+'   ·   '+cd[i].toFixed(1)+' s',.67);return}
- if(!free&&p.power<cost){say('Land a strike to refill');return}
+ if(!free&&p.power<cost){say(mist()?'Wait for more metal':'Need more Stormlight');return}
+ if(selected===6&&name==='Illumination'&&!ink){
+ if(!sketch){sketch={path:[penTip()],dir:unit(flat(handL.d)),length:0,ready:false};pulse('left',.21,29)}
+ return
+ }
  let e=target(handL,35,.22)||(held?.hp>0&&dist(head,held.p)<35?held:null),pin=anchorTarget(),a=body(),u=unit(flat(handL.d)),q=e?e.p:bound(mad(a,u,5.4)),hit=e?center(e):mad(q,up,.96);
  if((name==='Steel'||name==='Iron')&&e&&pin&&dot(handL.d,unit(sub(pin,handL.p)))>dot(handL.d,unit(sub(center(e),handL.p)))+.009)e=null;
  let coin=(name==='Steel'||name==='Iron')?coinTarget():null;
@@ -2311,8 +2487,6 @@ function cast(i,group=0,held=null){
  if((name==='Transformation'||name==='Zinc')&&!e){say('Aim at a foe');return}
 
  if(['Chromium','Nicrosil','Malatium'].includes(name)&&!e){say('Aim at an enemy');return}
- if(p.aug&&name!=='Duralumin'&&name!=='Aluminum'){p.aug=0;p.burn=1;p.power=0;p.charge=100;fx(a,ivory,8);
- for(let x of living())if(dist(x.p,a)<9||e===x){hurt(x,86,c);x.stun=1.3}say('Duralumin   ·   All reserves consumed',1.8)}
  if(name==='Iron'&&atLock()){line(handL.p,[-2.5,1.3,-46],ice,.055);openLock(true);return}
  if(name==='Iron'&&!e&&!pin&&!coin){say('Aim at armor, a metal anchor or a coin');return}
  const trial=lesson()&&task()==='Trial',need=trial?trials[selected][linked()?1:0]:null;
@@ -2320,6 +2494,8 @@ function cast(i,group=0,held=null){
  if(trial&&!drillCast){say('Use '+need+' next');return}
  if(drillCast&&name==='Steel'&&!coin?.rest){say('Look down at your grounded coin');return}
  if(drillCast&&['Iron','Gravitation','Adhesion','Cohesion','Division','Transportation'].includes(name)&&!e){say('Aim at the practice guard');return}
+ const burnAmp=p.aug>0&&name!=='Aluminum'&&name!=='Duralumin'?1.75:1;
+ if(burnAmp>1){p.aug=p.power=0;fx(a,ivory,3.2);pulse('left',.92,105)}
  castName=name;castTime=clock+1.4;
  if(!free)p.power=max(0,p.power-cost);cd[i]=(name==='Steel'?.28:['Progression','Illumination','Tension','Tin','Pewter','Copper','Bronze','Brass'].includes(name)?4.1:.98)*(free?.49:1);
  if(duel())cd[i]=max(cd[i],({Atium:15,Malatium:12,Bendalloy:11,Cadmium:11,Chromium:8,Gravitation:4,Adhesion:6})[name]||0);
@@ -2328,12 +2504,12 @@ function cast(i,group=0,held=null){
  if(!['Tension','Progression','Transportation','Abrasion','Illumination','Tin','Pewter','Brass','Copper','Bronze'].includes(name))line(handL.p,name==='Iron'&&pin&&!e?pin:hit,c,.021);
  switch(name){
 
- case 'Aluminum':p.power=p.aug=p.tin=p.copper=p.pewter=p.vision=p.future=0;p.bubble=null;bolts=[];zones=[];p.iFrame=3;fx(a,c,6);say('Purge   ·   Incoming magic cleared');break;
+ case 'Aluminum':p.power=p.aug=p.tin=p.copper=p.pewter=p.vision=p.future=p.bronze=p.echo=p.flare=0;p.bubble=null;fx(a,c,1.3);say('Purged   ·   Your metals are gone');break;
  case 'Duralumin':p.aug=12;say('Next burn empties all reserves',2);break;
- case 'Chromium':e.wind=0;stagger(e,3.5);e.wait=5;e.open=4;bolts=bolts.filter(b=>b.owner!==e);hurt(e,26,c);say('Drained   ·   Casting suppressed');break;
- case 'Nicrosil':for(let v of near(e.p,4.5)){hurt(v,v===e?42:55,c);stagger(v,1.45)}fx(e.p,c,4.5);sparksAt(hit,c,27);say('Overload');break;
- case 'Gold':p.echo=9;recall=supply.filter(v=>!v.taken).sort((a,b)=>dist(a,head)-dist(b,head))[0]||[...a];say('Follow your gold shadow to supplies',2.4);break;
- case 'Electrum':p.future=8;fx(a,c,2);say('Next hit avoided');break;
+ case 'Chromium':e.wind=e.swing=0;stagger(e,3.5*burnAmp);e.wait=5*burnAmp;e.open=4*burnAmp;e.drained=5*burnAmp;fx(e.p,c,1.5);say('Drained   ·   Casting suppressed');break;
+ case 'Nicrosil':for(let v of near(e.p,4.5)){hurt(v,(v===e?42:55)*burnAmp,c);stagger(v,1.45*burnAmp)}fx(e.p,c,4.5);sparksAt(hit,c,27);e.wind=e.swing=0;e.drained=3*burnAmp;say('Overload   ·   Reserves spent');break;
+ case 'Gold':p.echo=9*burnAmp;recall=p.footpath[0]?.p||a;p.echoTrail=p.footpath.map(v=>v.p);say('Gold   ·   The path you took',2);break;
+ case 'Electrum':p.future=8*burnAmp;fx(a,c,2);say('Next hit avoided');break;
  case 'Cadmium':case 'Bendalloy':
  if(drillCast&&trainingDummy){
  let x=trainingDummy;
@@ -2341,31 +2517,31 @@ function cast(i,group=0,held=null){
  else q=x.p;
  x.stun=x.pin=x.open=x.wind=x.swing=0
  }
- p.bubble={at:name==='Cadmium'?q.slice():a.slice(),inside:name==='Cadmium',t:7,r:4.2,c};fx(p.bubble.at,c,4.2);say(name+'   ·   Time bubble');break;
- case 'Atium':if(drillCast)p.bubble=null;p.vision=6;say('Atium   ·   Futures visible');break;
- case 'Malatium':e.past=6;e.open=6;e.wait=6;stagger(e,6);e.wind=0;hurt(e,34,c);say(e.kind==='boss'?'A father’s old coat of armor':'A dockworker, long before the watch',2.5);break;
- case 'Tin':p.tin=7.5;fx(a,ice,4);say('Tin   ·   Easier parries',1.5);break;
- case 'Pewter':p.pewter=6;fx(a,gold,2.6);say('Pewter   ·   Stronger strikes',1.5);break;
+ p.bubble={at:name==='Cadmium'?q.slice():a.slice(),inside:name==='Cadmium',t:7*burnAmp,r:4.2,c};fx(p.bubble.at,c,4.2);say(name+'   ·   Time bubble');break;
+ case 'Atium':if(drillCast)p.bubble=null;p.vision=6*burnAmp;say('Atium   ·   Futures visible');break;
+ case 'Malatium':e.past=e.open=e.wait=6*burnAmp;stagger(e,6*burnAmp);e.wind=e.swing=0;say(e.kind==='boss'?'A father’s old coat of armor':'A dockworker, long before the watch',2.5);break;
+ case 'Tin':p.tin=7.5*burnAmp;fx(a,ice,4);say('Tin   ·   Easier parries',1.5);break;
+ case 'Pewter':p.pewter=6*burnAmp;fx(a,gold,2.6);say('Pewter   ·   Stronger strikes',1.5);break;
  case 'Zinc':{
   const foe=living().filter(x=>x!==e).sort((a,b)=>dist(a.p,e.p)-dist(b.p,e.p))[0];
-  if(foe){line(center(e),center(foe),red,.052);hurt(foe,48,fire);stagger(foe,.94);say('Rioted   ·   Friendly fire')}
-  else{e.open=2;hurt(e,22,red);say('Rioted   ·   Guard down')}
+  if(foe){line(center(e),center(foe),red,.052);hurt(foe,48*burnAmp,fire);stagger(foe,.94);say('Rioted   ·   Friendly fire')}
+  else{e.open=2.5*burnAmp;e.wait=0;say('Rioted   ·   Guard down')}
   e.wind=0;stagger(e,1.44);break
  }
- case 'Brass':for(let x of near(a,8.5)){x.wind=0;stagger(x,3.3);x.wait=2.3}fx(a,gold,8.5,.75);say('Soothed   ·   Attacks interrupted');break;
- case 'Copper':p.copper=6;for(let b of bolts){b.t=0;sparksAt(b.p,mint)}fx(a,mint,4);say('Coppercloud   ·   Hidden from bolts');break;
- case 'Bronze':for(let x of living()){x.open=4.45;fx(x.p,violet,1.24)}say('Bronze   ·   Weak points exposed');break;
+ case 'Brass':for(let x of near(a,8.5)){x.wind=0;stagger(x,3.3*burnAmp);x.wait=2.3*burnAmp}fx(a,gold,8.5,.75);say('Soothed   ·   Attacks interrupted');break;
+ case 'Copper':p.copper=6*burnAmp;fx(a,mint,4);say('Coppercloud   ·   Hidden from seekers');break;
+ case 'Bronze':p.bronze=7*burnAmp;for(let x of living()){x.open=4.45*burnAmp;fx(x.p,violet,1.24)}say('Bronze   ·   Weak points exposed');break;
  case 'Steel':{
  if(coin&&!coin.rest){
- coin.v=mul(unit(sub(coin.p,head)),38);coin.drop=false;coin.hit=false;coin.boost=true;coin.age=0
+ coin.v=mul(unit(sub(coin.p,head)),38*burnAmp);coin.drop=false;coin.hit=false;coin.boost=burnAmp;coin.age=0
  }else if(coin||pin&&!e){
  let metal=coin?coin.p:pin,d=unit(sub([head[0],p.height+1.06,head[2]],metal));
  if(coin)coin.used=true;
  if(d[1]>.19){
- touchDown();p.recoil=mul(flat(d),11);launch((lesson()?9.2:17)*max(.52,d[1]));say('Steelpush',.58)
- }else blink(flat(d),3.65,'push');
+ touchDown();p.recoil=mul(flat(d),11*burnAmp);launch((lesson()?9.2:17)*sqrt(burnAmp)*max(.52,d[1]));say('Steelpush',.58)
+ }else blink(flat(d),3.65*burnAmp,'push');
  line(handL.p,metal,gold,.024)
- }else if(e){hurt(e,28,c);knock(e,1.46);stagger(e,.39)}
+ }else if(e){hurt(e,28*burnAmp,c);knock(e,1.46*burnAmp);stagger(e,.39)}
  for(let b of bolts)if(dist(b.p,head)<5.4){b.t=0;line(b.p,center(b.owner),c);hurt(b.owner,29,c)}
  fx(hit,gold,.55,.28);tone(997,.12,.04,'triangle',475);break
  }
@@ -2373,15 +2549,16 @@ function cast(i,group=0,held=null){
  if(coin){for(let k of gather?coins:[coin]){k.returning=true;k.rest=false;line(handL.p,k.p,ice,.014)}}
  else if(e){
  let l=dist(a,e.p);
- if(e.kind==='boss'||e.kind==='chime')blink(sub(e.p,a),clamp(l-1.61,0,5),'pull');
+ if(e.kind==='boss'||e.kind==='chime')blink(sub(e.p,a),clamp(l-1.61,0,5*burnAmp),'pull');
  else if(field())e.p=mad(e.p,unit(sub(a,e.p)),max(0,l-1.85));else knock(e,-max(0,l-1.55));
- hurt(e,14,c);stagger(e,1.15);e.open=1.63
+ hurt(e,14*burnAmp,c);stagger(e,1.15*burnAmp);e.open=1.63*burnAmp
  }else if(pin){
  let x=flat(sub(pin,a));
  if(pin[1]-p.height>1){touchDown();p.recoil=null;launch(sqrt(27.4*max(1,pin[1]-p.height+1.7)));p.pull=pin}
- else blink(x,clamp(len(x)-1,0,9),'pull')
+ else blink(x,clamp(len(x)-1,0,9*burnAmp),'pull')
  }break;
  case 'Adhesion':
+  if(selected===1)p.lashing={q:mad(q,up,.68),t:3.8};
   fx(q,c,3.9,.69);for(let x of near(q,3.9)){x.pin=3.2;stagger(x,1.05);hurt(x,21,c);if(kit[0]==='Bondsmith')p.hp=min(100,p.hp+6)}break;
  case 'Gravitation':
   if(!e){
@@ -2396,11 +2573,16 @@ function cast(i,group=0,held=null){
  p.skated=0;p.skate={dir:len(u)>.2?u:unit(flat(forward)),input:null,speed:2.3,hits:new Set(),trail:0};
  walkSpeed=[0,0,0];say('Abrasion  ·  Guard to brake',1.35);break;
  case 'Progression':
-  p.hp=min(100,p.hp+26);fx(a,c,3.2,.86,'spikes');for(let x of near(a,3.2)){hurt(x,22,c);knock(x,1.47)}break;
+  p.hp=min(100,p.hp+26);p.regrow=4;fx(a,c,3.2,.86,'spikes');for(let x of near(a,3.2)){x.pin=2.1;x.wind=0;stagger(x,.86)}break;
  case 'Illumination':
-  double={p:bound(mad(a,u,4.6)),time:6.5};fx(double.p,c,1.4,.44);for(let x of living())x.wait=max(x.wait,.45);break;
+  {
+ let base=bound(mad(a,ink?.dir||u,4.6));
+ double={...ink,base,p:base,time:ink?.type==='wisp'?9:6.5,angle:atan2(u[0],-u[2]),age:0};
+ if(ink)say('Woven '+ink.type+'   ·   −25 Stormlight',1.12)
+ }
+ fx(double.p,c,1.4,.44);for(let x of living())x.wait=max(x.wait,.45);break;
  case 'Transformation':
-  e.open=5;stagger(e,1.27);hurt(e,27,c);sparksAt(hit,silver,20);fx(e.p,c,1.34,.75);break;
+  smokeArmor(e,5);stagger(e,1.27);hurt(e,27,c);fx(e.p,c,1.34,.75);break;
  case 'Transportation':
   blink(u,e?min(7,dist(a,e.p)+1.18):5.18,'gate');fx(body(),c,3.2,.45);for(let x of near(body(),kit[0]==='Elsecaller'?4.5:3)){hurt(x,36,c);stagger(x,1.2)}break;
  case 'Cohesion':
@@ -2409,6 +2591,7 @@ function cast(i,group=0,held=null){
  case 'Tension':
   p.armor=kit[0]==='Stoneward'?6.8:4.6;fx(a,c,1.76,.64);break;
  }
+ if(burnAmp>1){p.power=0;say(name+' flared   ·   Reserves exhausted',1.7)}
  if(drillCast){
  if(trial&&!linked()){linkAt=clock+6;chime(554)}
  else nextLesson()
@@ -2441,15 +2624,30 @@ function clash(pos,perfect){
  sparksAt(pos,perfect?ice:gold,perfect?20:10);pulse('right',perfect?.92:.47,perfect?66:35);
  tone(1210,.12,.038,'triangle',460);tone(1680,.17,.024,'sine',1160)
 }
+function recordTime(){
+ try{return Number(localStorage.getItem('bellfall.court.2.'+selected))||0}catch{return 0}
+}
+function saveDuel(){
+ let old=recordTime();player.record=!old||player.roundTime<old;
+ if(player.record)try{localStorage.setItem('bellfall.court.2.'+selected,String(player.roundTime))}catch{}
+}
 function masterBlock(e,physical){
- if(e.stun||e.open||e.lift||player.riposte||e.pin||e.swing||player.vision)return false;
+ if(e.stun||e.smoke||e.open||e.lift||player.riposte||e.pin||e.swing||player.vision)return false;
  if(e.wind&&e.wind<.2)return false;
+ const axis=physical?player.cutAxis:player.chain%2?'slash':'rise';
+ let force=(physical?clamp(bladeVelocity*4,10,26):15)+(axis&&axis!==e.lastAxis?15:0);
+ if(flight&&flight.vel[1]<-2.5)force+=42;
+ e.lastAxis=axis;e.poise=(e.poise||0)+force;e.poiseWait=1.45;
+ if(e.poise>=100){
+ e.poise=e.wind=e.block=0;e.open=1.4;e.stun=1.14;player.riposte=1;player.breaks++;
+ clash(center(e),true);say('Guard broken   ·   Strike now',.8);return false
+ }
  if(!e.block&&e.wait<.38&&physical&&bladeVelocity>3.8)return false;
  e.block=.24;e.wait=min(e.wait,.32);clash(mix(...saberPose(e),.52),false);
- say('Guarded   ·   Parry to open him up',.68);return true
+ say('Guarded   ·   Change your cut or parry',.68);return true
 }
 function catchBlade(e,k){
- if(mist()||!player.drawn||player.form>.22||!handR||session&&!handR.tracked)return false;
+ if(mist()||!player.drawn||player.form>.22||!handR||session&&(!handR.tracked||handR.stale||sweep))return false;
  let [a,b]=bladeEnds(),[c,d]=saberPose(e,k);
  let pos=contactPoint(mix(a,b,.09),b,c,d);if(!pos)return false;
  let perfect=player.parry>0||session&&bladeVelocity>1.5||!session&&player.slash>.14;
@@ -2465,6 +2663,19 @@ function catchBlade(e,k){
 function spar(e,dt){
  let pro=e.master,rage=pro&&e.hp<e.max*.5;
  if(rage)e.phase=2;
+ if(pro){
+ e.poiseWait=max(0,(e.poiseWait||0)-dt);
+ if(!e.poiseWait)e.poise=max(0,(e.poise||0)-dt*12);
+ let level=double?0:min(6.8,player.height);
+ if(level>1.25&&e.air<.08&&!e.stun&&!e.pin){
+ e.pursuit=(e.pursuit||0)+dt;
+ if(e.pursuit<.48){if(e.pursuit<=dt)fx(e.p,ice,1.46,.5);e.wind=e.swing=0;return}
+ }
+ if(level<1.25)e.pursuit=0;
+ let destY=level>1.25&&!e.stun&&!e.pin?level:0;
+ e.air+=clamp(destY-e.air,-dt*8,dt*6.4);
+ if(abs(e.air-level)>1.24){e.wind=e.swing=0}
+ }
  e.block=max(0,(e.block||0)-dt);
  let dest=double?.p||body(),v=sub(dest,e.p),d=len(v),u=unit(v),right=cross(u,up);
  let t=lesson()?task():'',lock=t==='Chromium'||t==='Nicrosil',paceUp=rage?1.26:1;
@@ -2477,7 +2688,12 @@ function spar(e,dt){
  if(k>=.37){
  e.resolved=true;
  let to=sub(body(),e.p),distTo=len(to);
- if(!double&&distTo<(e.cut===3?2.52:2.34)&&dot(unit(to),rot(Z,e.yaw))>(e.cut===3?.93:.69)&&player.height<1.31){
+ if(double&&d<2.6){
+ sparksAt(mad(double.p,up,1.27),violet,13);fx(double.p,violet,1.09,.35);
+ if(selected===5)player.hp=min(100,player.hp+7);
+ double.time=max(.01,double.time-(double.type==='sentinel'?.33:1.1))
+ }
+ if(!double&&distTo<(e.cut===3?2.52:2.34)&&dot(unit(to),rot(Z,e.yaw))>(e.cut===3?.93:.69)&&abs(player.height-e.air)<1.31){
  let hp=player.hp,was=parries;incoming(pro?rage?27:22:8,e);
  if(pro){if(hp>player.hp)duelHits++;if(parries>was)duelParries++}
  if(player.guard||player.vision)clash(mad(handR.p,handR.d,.27),parries>was)
@@ -2496,7 +2712,16 @@ function spar(e,dt){
  return
  }
  if(!pro&&['Walk','Blade','Drop','Steel','Recall','Boost','Brake','Done'].includes(t))return;
- if(e.wait<=0&&d<2.13&&!lock){
+ if(pro&&e.wait<=0&&d>3.3&&d<10&&!e.dashCD){
+ e.dashCD=3.8;e.dash=.62;e.dashDir=u;e.wait=.71
+ }
+ if(e.dashCD)e.dashCD=max(0,e.dashCD-dt);
+ if(e.dash){
+ e.dash=max(0,e.dash-dt);
+ if(e.dash<.3&&d>1.61&&dot(e.dashDir,u)>.7)e.p=groundStep(e.p,mul(e.dashDir,dt*min(19,(d-1.59)*16)),0);
+ return
+ }
+ if(e.wait<=0&&d<2.13&&!lock&&(!pro||abs(player.height-e.air)<1.18)){
  e.round=(e.round||0)+1;e.cut=pro?[0,2,1,3,0,1,2][(e.round-1)%7]:e.round%3;
  e.wind=e.span=pro?(e.cut===3?.54:.69)/paceUp:1.13;e.feinted=false;e.block=0;tone(139,.18,.043,'triangle',330);return
  }
@@ -2504,11 +2729,14 @@ function spar(e,dt){
  let targetD=lock?1.38:outer?4.6:pro&&e.wait>.54?2.28:1.78;
  let stride=clamp((d-targetD)*2,-.86,1),drift=sin(e.clock*.38+.4)*(lock?.12:pro?.63:.25);
  let travel=mad(mul(u,stride),right,drift);
- if(len(travel)>.035){e.move=min(1,len(travel)*1.7);e.p=groundStep(e.p,mul(unit(travel),dt*min(1,len(travel))*(pro?3.06*paceUp:2.13)),0)}
+ if(pro&&rage&&d>2.5&&d<4.7)travel=mad(travel,right,sin(e.clock*.36)*.7);
+ if(len(travel)>.035){e.move=min(1,len(travel)*1.7);e.p=groundStep(e.p,mul(unit(travel),dt*min(1,len(travel))*(pro?(e.air>.1?8.1:3.06)*paceUp:2.13)),0)}
 }
 function enemyTick(e,dt){
  const big=e.kind==='boss',mage=e.kind==='seer',rage=e.phase===2;
  for(let k of ['hit','pin','stun','wait','open','swing'])e[k]=max(0,e[k]-dt);
+ if(e.smoke>0)e.smoke=max(0,e.smoke-dt);
+ if(e.drained>0){e.drained=max(0,e.drained-dt);e.wait=max(.14,e.wait);if(mage||big&&dist(head,e.p)>4)e.wind=0}
  if(e.fire>0){if(exposedBoss(e)){e.fire=0;return}e.fire-=dt;e.hp-=dt*10;if(Math.random()<dt*26)sparksAt(center(e),fire,1,.56);if(e.hp<=0){e.hp=.001;hurt(e,1,fire);return}}
  e.past=max(0,(e.past||0)-dt);e.clock+=dt*(e.move?7:1);e.move=0;
  if(e.lift){e.lift=max(0,e.lift-dt);e.air=(big?.88:1.93)*sin(PI*e.lift/1.43);if(!e.lift){hurt(e,38,ice);e.stun=.87;fx(e.p,blue,1.8);tone(110,.24,.11,'triangle',31)}return}
@@ -2594,17 +2822,28 @@ function tick(dt){
  if(hitStop>0){hitStop-=dt;dt*=.1}
  clock+=dt;
  if(mode!=='fight')return;
- if(handLost||wheel)return;
+ if(handLost||wheel){hush();return}
+ if(duel())player.roundTime+=raw;
  
  const p=player;
 
- drift(dt);if(ride){sail(dt);return}
+ if(sketch)sampleInk();
+ if(double?.glyph){
+ double.age+=dt;let t=double.age,v=double.type==='swift'?2.95:double.type==='wisp'?1.18:.31;
+ double.p=bound(mad(double.base,rot([sin(t*1.92),0,.52*sin(t*3.84)],double.angle),v));
+ }
+ drift(dt);companion(dt);if(ride){sail(dt);return}
+ if(p.regrow>0){p.hp=min(100,p.hp+dt*4);p.regrow-=dt}
  if(p.bubble&&(p.bubble.t-=dt)<=0)p.bubble=null;
  if(hook)swingCoin(dt);
  if(flight)cruise(dt);else vertical(dt);
- if(mist())coinTick(dt);
+ if(mist()){
+ coinTick(dt);
+ if(!p.footpath.length||clock-p.footpath.at(-1).t>.34)p.footpath.push({t:clock,p:body()});
+ if(p.footpath.length>13)p.footpath.shift()
+ }
  if(p.skate){glide(dt);if(!lesson()&&!p.flare)p.power=max(0,p.power-dt*4.8)}
- for(let k of ['form','echo','vision','future','aug','tin','pewter','copper','cd','parry','armor','iFrame','blink','slash','combo','flare','riposte','buffer'])p[k]=max(0,p[k]-dt);
+ for(let k of ['form','bronze','echo','vision','future','aug','tin','pewter','copper','cd','parry','armor','iFrame','blink','slash','combo','flare','riposte','buffer'])p[k]=max(0,p[k]-dt);
  for(let cds of p.cooldowns)for(let i=0;i<2;i++)cds[i]=max(0,cds[i]-dt);
  if(p.lunge)lungeTick(dt);
  if(p.queued>0){p.queued-=dt;if(p.cd<=0&&!p.guard)attack()}
@@ -2612,16 +2851,22 @@ function tick(dt){
  if(mode!=='fight')return;
  // Wounds close slowly once nobody has landed a hit for a while.
  if(!field()&&clock-(p.lastHit||0)>6)p.hp=min(100,p.hp+dt*4);
- if(!p.skate&&!(flight?.gear>1))p.power=min(100,p.power+dt*(kit===kits[0]?4.6:5.1)*(flags.satchel?2:1));
+ if(!sketch&&!(selected===6&&double)&&!p.skate&&!(duel()&&flight)&&!(flight?.gear>1))p.power=min(100,p.power+dt*(kit===kits[0]?4.6:5.1)*(flags.satchel?2:1));
  if(player.hp<30&&player.hp>0&&!lesson()&&(player.beat=(player.beat||0)-dt)<=0){player.beat=.95;tone(62,.16,.09,'sine',44);tone(54,.18,.07,'sine',38,.19);pulse('left',.22,60)}
  alertTime-=dt;weakTime-=dt;flashHit-=dt;if(double&&(double.time-=dt)<=0)double=null;
  if(clock>nextChime){tone([73.42,82.41,98,110][Math.floor(clock/4)%4],4,.042,'sine');tone(146.83,4,.019,'triangle');nextChime=clock+3.77}
- if(!mist()&&!duel()&&leftHeld&&(!canFly()||keys.KeyJ||!flight&&target(handR,foeReach(),.18)))attack();
+ if(!session&&!mist()&&!duel()&&leftHeld&&(!canFly()||keys.KeyJ||!flight&&target(handR,foeReach(),.18)))attack();
  if(session)bladeTest(raw);
  updateVfx(dt);
- for(let e of foes)if(e.hp>0){if(explore()){e.clock+=dt;e.hit=max(0,e.hit-dt);e.yaw=atan2(e.p[0]-head[0],head[2]-e.p[2]);e.open=max(0,e.open-dt);e.stun=max(0,e.stun-dt);e.pin=max(0,e.pin-dt);e.air=e.lift>0?1.93*sin(PI*e.lift/1.43):0;e.lift=max(0,e.lift-dt)}else enemyTick(e,dt*pace(e.p))}
+ for(let e of foes)if(e.hp>0){if(explore()){for(let k of ['fire','smoke','drained','past'])if(e[k])e[k]=max(0,e[k]-dt);e.clock+=dt;e.hit=max(0,e.hit-dt);e.yaw=atan2(e.p[0]-head[0],head[2]-e.p[2]);e.open=max(0,e.open-dt);e.stun=max(0,e.stun-dt);e.pin=max(0,e.pin-dt);e.air=e.lift>0?1.93*sin(PI*e.lift/1.43):0;e.lift=max(0,e.lift-dt)}else enemyTick(e,dt*pace(e.p))}
+ if(p.lashing&&(p.lashing.t-=dt)<=0)p.lashing=null;
  for(let b of bolts){
   if(b.t<=0)continue;
+  if(p.lashing&&dist(p.lashing.q,b.p)<8){
+   let v=sub(p.lashing.q,b.p);
+   if(len(v)<.55){b.t=0;charge(14);sparksAt(b.p,ice,13);continue}
+   b.v=mul(unit(mix(unit(b.v),unit(v),clamp(dt*13))),len(b.v))
+  }
   b.t-=dt;let last=b.p;b.p=mad(b.p,b.v,dt*pace(b.p));
   if(b.decoy&&double&&dist(b.p,mad(double.p,up,1.11))<.7){b.t=0;if(kit[0]==='Truthwatcher')p.hp=min(100,p.hp+7);sparksAt(b.p,violet)}
   else if(segmentDist(mad(head,up,-.23),last,b.p)<.6){incoming(14,b.owner,true,true);b.t=0;sparksAt(b.p,b.c)}
@@ -2631,7 +2876,7 @@ function tick(dt){
  zones=zones.filter(z=>z.time>0);
 
  if(mode!=='fight')return;
- if(field()){if(!duel()&&!p.skate&&!(flight?.gear>1))player.power=min(100,player.power+dt*(flight&&!flight.braked?2:12));practiceTick();return}
+ if(field()){if(!(selected===6&&double)&&!duel()&&!p.skate&&!(flight?.gear>1))player.power=min(100,player.power+dt*(flight&&!flight.braked?2:12));practiceTick();return}
  for(let v of supply)if(!v.taken&&dist(v,mad(body(),up,p.height))<1.5){
  v.taken=true;p.hp=min(100,p.hp+35);p.power=100;charge(35);sparksAt(v,mint,19);chime(493);say(mist()?'Metal vial   ·   Refilled':'Stormlight   ·   Refilled')
  }
@@ -2646,20 +2891,46 @@ function move(delta){
 }
 
 // Course changes affect translation only. Never tilt or roll the tracked camera.
-function steer(d,source){
+// Arm motion is measured in tracking space so thumbstick travel, snap turns and
+// headset motion cannot fabricate a stroke. Only a deliberately held RT arms it.
+let sweep=null,sketch=null;
+function useSweep(){return !!session&&$('flightInput').value==='sweep'}
+function strokeTick(now,tap,dt){
+ if(!canFly()||!useSweep()||atLock()||lesson()&&!flightDrill())return false;
+ if(handR.stale||handL.stale||!handR.local||!handL.local){sweep=null;return true}
+ if(tap('rt'))sweep={origin:handR.local,left:handL.local,peak:O,distance:0,t:0};
+ if(!sweep)return true;
+ oldSword=null;bladeVelocity=0;
+ let s=sweep;s.t+=dt;
+ let v=rot(sub(handR.local,s.origin),trackingYaw),speed=len(v);
+ if(speed>s.distance){s.peak=v;s.distance=speed}
+ if(!s.armed&&speed>.117){s.armed=true;pulse('right',.3,36)}
+ if(now.rt&&s.t<2.2)return true;
+ sweep=null;
+ if(s.t>=2.2)return true;
+ if(!s.armed){say('Hold RT, sweep a hand, then release',1.4);return true}
+ let other=rot(sub(handL.local,s.left),trackingYaw),together=len(other)>.109&&dot(unit(other),unit(s.peak))>.5;
+ let u=unit(together?add(s.peak,other):s.peak);
+ let power=together?3:s.distance>.245?2:1;
+ steer(u,'sweep',power);
+ return true
+}
+function steer(d,source,force=1){
  if(!canFly()||mode!=='fight'||ride)return;
  let p=player;
  if(lesson()&&!flightDrill()){say('Finish the ground drills first');return}
  const first=!flight,now=performance.now();
  let rapid=flight&&!flight.braked&&flight.trigger===source&&now-flight.tap<410&&dot(unit(d),flight.heading)>.82;
  let gear=rapid?min(3,flight.gear+1):1;
+ gear=max(gear,force);
+ if(duel()&&p.power<5){say('Stormlight low   ·   Land a strike');return}
  if(gear>1&&p.power<6){gear=1;say('Hover to recharge',.85)}
  flight={dir:unit(d),heading:unit(d),source,trigger:source,tap:now,gear,vel:flight?.vel||[0,0,0],braked:false};
  if(gear>1){pulse(source==='left'?'left':'right',.68,80);tone(300*gear,.2,.033,'sine',900+gear*120)}
  p.rise=0;p.pull=null;p.airtime=.01;
  if(first&&p.height<=floorAt(head[0],head[2])+.07&&d[1]>-.13){flight.vel[1]=3.6}
  pulse(source==='left'?'left':'right',.31,36);tone(first?190:295,.24,.04,'sine',530);
- if(lesson()&&task()==='Boost'&&gear>1){if(d[1]>.08)nextLesson();else say('Aim above the horizon and double tap',1.2)}
+ if(lesson()&&task()==='Boost'&&gear>1){if(d[1]>.08)nextLesson();else say(useSweep()?'Sweep upward to boost':'Aim above the horizon and double tap',1.2)}
 }
 function brake(){
  if(!flight)return false;
@@ -2692,11 +2963,16 @@ function cruise(dt){
  p.power=max(0,p.power-dt*(f.gear===2?9:24));
  if(p.power===0){f.gear=1;f.held=false;f.spent=true;f.trigger=null;say('Cruising  ·  Boost depleted',1.2)}
  }
+ if(duel()){
+ maxV=min(maxV,11);
+ p.power=max(0,p.power-dt*(f.braked?9:13));
+ if(!p.power){touchDown();p.rise=-1;say('Stormlight spent');return}
+ }
  if(!f.braked)f.vel=mix(f.vel,mul(f.dir,maxV),1-Math.exp(-dt*(session?5.4:8.4)));
  else{let climb=session?f.climb||0:f.wait?0:+!!keys.Space-+!!keys.ShiftLeft;f.vel=mix(f.vel,[0,climb*(session?3.6:7.5),0],1-Math.exp(-dt*9))}
  let v=mul(f.vel,dt),steps=max(1,Math.ceil(len(v)/.23));
  for(let i=0;i<steps;i++){
- let delta=mul(v,1/steps),y=clamp(p.height+delta[1],0,explore()?139:lesson()?12.2:38),old=body();
+ let delta=mul(v,1/steps),y=clamp(p.height+delta[1],0,explore()?139:duel()?6.8:lesson()?12.2:38),old=body();
  shiftHeight(y-p.height);p.height=y;
  move(delta);let floor=max(0,floorAt(head[0],head[2]));
  if(y<=floor+.02&&f.vel[1]<-.07){
@@ -2707,7 +2983,7 @@ function cruise(dt){
  }
 }
 function walk(x,z,dt){
- if(ride||wheel)return;
+ if(ride||wheel||sketch)return;
  let u=unit(flat(session&&$('headingOption').value==='hand'&&handL?.tracked?handL.d:forward));
  let v=add(mul(u,z),mul(cross(u,up),x)),l=len(v),gain=clamp((l-.15)/.85);
  if(hook){hook.steer=mul(v,gain);if(hook.latched)return}
@@ -2737,7 +3013,7 @@ function dodge(v){
 }
 function foeReach(){return explore()?8:34}
 function aimFlight(){
- return !duel()&&canFly()&&!target(handR,foeReach(),.18)&&!(lesson()&&!flightDrill())&&!atLock()
+ return canFly()&&!useSweep()&&!(duel()&&target(handR,foeReach(),.23))&&!target(handR,foeReach(),.18)&&!(lesson()&&!flightDrill())&&!atLock()
 }
 function primary(){
  leftHeld=true;
@@ -2759,7 +3035,7 @@ function spawnInField(){
  if(lesson()){
  trainingDummy=spawn('guard',0,-10);trainingDummy.hp=trainingDummy.max=5000;prepDrill();
  }else if(duel()){
- duelResult='';duelHits=duelParries=0;
+ duelResult='';duelHits=duelParries=0;player.roundTime=0;player.breaks=0;
  let e=spawn('blade',0,-3.6);
  Object.assign(e,{master:true,size:1.08,hp:560,max:560,speed:2.9,wait:1.45,round:0,block:0});
  }else{
@@ -2812,8 +3088,10 @@ function prepDrill(){
  let t=task(),p=player;lessonTime=clock;alertTime=0;walkSpeed=[0,0,0];
  p.cooldowns.forEach(c=>c.fill(0));
  
+ if(t==='Illumination'&&selected===6)p.power=max(p.power,50);
  if(t==='Progression'||t==='Trial'&&[4,5,10].includes(selected))p.hp=68;
  if(t==='Trial')linkAt=0;
+ if(t==='Strike'&&trainingDummy&&!mist())trainingDummy.p=bound(mad(body(),unit(flat(forward)),2.21));
  if(t==='Drop'){coins=[];p.countTime=clock+2}
  if((t==='Flare'||t==='Boost'||t==='Done')&&p.skate)stopGlide()
  if(t==='Dodge')p.blink=0;
@@ -2866,13 +3144,14 @@ function followGuard(){
 function drillText(vr){
  let t=task(),at=vr?'Right trigger':'Click',hold=vr?'Right grip':'Right click',q=vr?'Left trigger':'Q',e=vr?'Left grip':'E';
  let aim=vr?'Aim left hand at guard':'Aim at guard';
- let action={Walk:vr?'Left stick  ·  Walk into the gold circle':'WASD  ·  Walk into the gold circle',Strike:at+'  ·  Hit the guard',Guard:hold+'  ·  Block the incoming cut',Blade:(vr?'Y':'C')+'  ·  Summon '+names[selected]+' as a Shardblade',
+ let action={Walk:vr?'Left stick  ·  Walk into the gold circle':'WASD  ·  Walk into the gold circle',Strike:vr&&!mist()?'Move close and swing through the guard':at+'  ·  Hit the guard',Guard:hold+'  ·  Block the incoming cut',Blade:(vr?'Y':'C')+'  ·  Summon '+names[selected]+' as a Shardblade',
  Drop:at+'  ·  Aim down and toss a coin',Steel:q+'  ·  Aim down and Push off your coin',Recall:e+'  ·  Pull your coin back',Iron:e+'  ·  Aim at the guard and Pull its armor',
  Dodge:(vr?'A':'Space')+'  ·  Dodge',Dismiss:(vr?'Y':'C')+'  ·  Dismiss your blade',Glide:'Glide at least two meters',Stop:hold+'  ·  Brake your slide',
  Follow:followGuard()?at+'  ·  Strike the guard':hold+'  ·  Guard after casting',
- Flare:'X  ·  '+(mist()?'Flare Pewter':'Release a full Stormlight charge'),
- Boost:vr?'Point up and double-tap the right trigger':'Look up and double-click to boost',
+ Flare:'X  ·  '+kit[3],
+ Boost:vr&&useSweep()?'Hold RT, sweep both hands up, release RT':vr?'Point up and double-tap the right trigger':'Look up and double-click to boost',
  Brake:vr?'Press A to brake':'Press Space to brake',Done:(vr?'A':'F')+'  ·  Enter Stormreach'};
+ if(selected===6&&(t==='Illumination'||t==='Trial'&&!linked()))return (vr?'Hold left trigger':'Hold Q')+'  ·  Draw a shape and release';
  if(t==='Abrasion')return (kit[1]===t?q:e)+'  ·  Start sliding with Abrasion';if(action[t])return action[t];
  if(t==='Trial'){
  let active=linked();t=trials[selected][active?1:0];
@@ -2886,15 +3165,19 @@ function drillText(vr){
 }
 function drillInfo(){
  const t=task();
+ if(selected===6&&(t==='Illumination'||t==='Trial'&&!linked()))return 'Loop for a wisp, sweep sideways for a swift, or draw tall for a sentinel.';
  if(t==='Follow')return ({
  Gravitation:'Cut the guard you just lifted',Adhesion:'Follow the binding with a blade strike',Division:'Strike the scorched armor',Abrasion:'Recover your stance after the slide',Progression:'Health restored. Protect your recovery',Illumination:'Strike while your double distracts the guard',Transformation:'Exploit the gap you made in the armor',Transportation:'Protect yourself after crossing the rift',Cohesion:'Strike after raising the stone ridge',Tension:'Guard behind your hardened mantle'})[lessons[levelNo][1]];
+ if(t==='Strike'&&!mist()&&!player.drawn)return (session?'Y':'C')+'   ·   Summon your blade first';
+ if(t==='Strike'&&!mist())return 'Let the guard approach or walk in. The blade must reach them.';
  if(t==='Guard')return 'Hold through the hit or catch the sword just as it flashes red.';
  if(t==='Drop')return 'Coins here are physical. A bare floor gives you nothing to Push on.';
  if(t==='Steel')return 'Wait for the coin to land. A blue line marks your target.';
  if(t==='Recall')return 'Tap to recall. Hold on a thrown coin to swing and release to launch.';
  if(t==='Glide')return 'Guide your slide with '+(session?'the left stick':'WASD')+'. Cast again to restart.';
  if(t==='Trial')return trials[selected][2]+(linked()?'   ·   '+Math.ceil(linkAt-clock)+' s':'');
- if(t==='Flare')return kit[4];
+ if(t==='Flare')return signatures[selected].split('. ')[0];
+ if(t==='Boost'&&useSweep())return 'Move both hands together about 12 cm. Press A to hover.';
  if(t==='Boost')return 'Three taps fly even faster and drain more Stormlight';
  if(t==='Chromium'||t==='Nicrosil')return session?'Reach toward the guard and tap Y. Your metal is preselected.':'Move within arm’s reach of the guard.';
  if(t==='Atium')return 'Read the blue trail. Let the guard swing to see your automatic counter.';
@@ -2967,28 +3250,31 @@ function desktopHands(){
 function bladeEnds(){
  const p=player,r=unit(cross(forward,up)),v=cross(r,forward);
  if(session){
- const h=handR,d=h.d,grip=mad(mad(h.p,h.axis||d,.054),h.top||up,.021);
- const base=mad(grip,d,.042);
- return [base,mad(base,d,1.23)]
+ let h=handR;
+ let grip=gripFrame(h),a=grip.center;
+ return [a,mad(a,grip.d,arms[selected]?.[1]||1.21)]
  }
  let swing=sin(PI*p.slash/.28),k=p.chain%2?-1:1;
  let a=mad(mad(handR.p,r,-.31*swing),v,.096*swing),b=mad(mad(mad(a,forward,1.07),v,.91-swing*.73),r,.23-.85*swing*k);
  if(p.guard){a=mad(handR.p,v,.148);b=mad(mad(mad(a,r,-1.05),v,.35),forward,.28)}
- return [a,b]
+ return [a,mad(a,unit(sub(b,a)),arms[selected]?.[1]||1.23)]
 }
 function bladeTest(dt){
 
  if(!player.drawn||mist()){
  oldSword=null;
+ if(handR?.stale||!handR?.tracked){oldHand=null;return}
  if(mist()&&handR?.tracked&&oldHand&&dist(handR.p,oldHand)/dt>1.2&&dist(handR.p,oldHand)<.55){
  let e=living().find(x=>segmentDist(center(x),handR.p,oldHand)<.91);if(e)attack(true,e)
  }
  oldHand=handR?.p;return
  }
- if(!handR?.tracked){oldSword=null;bladeVelocity=0;return}
+ if(!handR?.tracked||handR.stale||dt<=0||sweep){oldSword=null;bladeVelocity=0;return}
  let [a,b]=bladeEnds();
  if(oldSword&&dt>0){
- let travel=dist(b,oldSword.b);swingSpeed=travel/dt;
+ let delta=sub(sub(b,head),sub(oldSword.b,oldSword.head)),travel=len(delta);swingSpeed=travel/dt;
+ let across=dot(delta,unit(cross(forward,up)));
+ player.cutAxis=abs(delta[1])>abs(across)?delta[1]>0?'rise':'fall':across>0?'right':'left';
  bladeVelocity=travel<.72?min(swingSpeed,9):0;
  if(swingSpeed>1.18&&travel<.72&&!player.guard&&player.form<.24){
  trails.push({a:mix(a,b,.22),b,time:.118});
@@ -3000,9 +3286,9 @@ function bladeTest(dt){
  let e=living().find(x=>{
  let o=center(x),radius=x.size*.49+.115;
  return [o,mad(o,up,.42*x.size),mad(o,up,-.41*x.size)].some(pt=>[0,.33,.66,1].some(t=>segmentDist(pt,mix(oldSword.a,a,t),mix(oldSword.b,b,t))<radius))});
- if(e)attack(true,e)
+ if(e||atLock())attack(true,e)
  }}
- oldSword={a,b}
+ oldSword={a,b,head:[...head]}
 }
 const contactShadows=[],footprints=[];
 function footShade(){
@@ -3027,6 +3313,21 @@ function foeArt(e){
  cyl(e.p,.23,.71,.46,brass,8,true);ring(mad(e.p,up,.04),up,.94,.06,fire,1.2)
  }else{
  let from=idx;knight(feet,e.yaw,e.size,e.kind,e.clock,e.move,wind,e.swing/.31,e.hit,e.phase===2?1:0,e.master||lesson()||e.kind==='guard'||e.kind==='blade'?e:null);casts.push([from/10,(idx-from)/10]);
+ if(e.master){
+ if(e.air>.1)for(let i of [-1,1])for(let j=0;j<3;j++){
+ let a=mad(feet,rot([i*.24,.18,.13+j*.08],e.yaw),1);
+ ray(a,mad(a,[i*.06,-1,.04],.32+.21*sin(clock*8+j)),.009,ice,1.11)
+ }
+ if(e.dash>.26)for(let i of [-1,1]){
+ let a=mad(mad(feet,up,.08),cross(e.dashDir,up),i*.31);
+ ray(a,mad(a,e.dashDir,5.6),.016,fire,1.22)
+ }
+ if(e.poise>0)ring(mad(feet,up,.075),up,.82,.052,gold,1.38,40,e.poise/100,0);
+ if(e.wind&&e.cut!==3){
+ let a=saberPose(e,.18)[1],b=saberPose(e,.45)[1];
+ ray(a,mix(a,b,wind),.012,wind>.69?fire:gold,1.28)
+ }
+ }
  if(player.tin&&e.wind)ring(q,unit(sub(head,q)),.73,.052,wind>.43?red:gold,1.2,32,wind);
  if(e.wind){let w=mad(q,up,.94*e.size),t=wind>.685?red:gold;
  ring(mad(e.p,up,.038),up,.68*e.size,.044,t,1.24,30,wind);
@@ -3036,8 +3337,17 @@ function foeArt(e){
  ray(start,end,.032,black,-1);let f=mul(unit(sub(head,v)),.054);ray(add(start,f),add(mix(start,end,e.hp/e.max),f),.022,e.open?ice:c,1.21);
  if(e===aim||e===beam){ring(q,unit(sub(head,q)),.57*e.size,.02,e===beam?ice:ivory,1.2,30,.2,clock*2);ring(q,unit(sub(head,q)),.57*e.size,.02,ivory,1.2,30,.2,clock*2+PI)}
  if(e.stun||e.open){ring(mad(q,up,.83*e.size),up,.27*e.size,.03,ice,1.3,20,.8,clock*3);shine(q,ice,1.32,.49)}
+ if(player.bronze&& !e.drained){
+ let pulse=(clock*(e.wind?3.2:1.2))%1;
+ ring(q,unit(sub(q,head)),.16+.51*pulse,.016,e.wind?gold:violet,1.45,20);
+ }
+ if(e.drained>0)ring(mad(feet,up,.2),up,.44,.022,mint,1.3,18);
  if(e.pin)for(let i=0;i<5;i++)ray(mad(e.p,dir(i*T/5),.73),mad(q,up,-.57),.022,ice,1.2);
- if(e.fire)shine(q,fire,2,1.4);
+ if(e.smoke>0)for(let j=0;j<7;j++){
+ let f=(clock+j*.143)%1,v=mad(mad(q,dir(j*2.4+f),.31+f*.27),up,1.22*f);
+ gem(v,.044*(1-f),.085*(1-f),silver,1.16)
+ }
+ if(e.fire>0)shine(q,fire,2,1.4);
  if(exposedBoss(e))for(let x of living())if(x.kind==='chime'){ray(center(x),q,.03,gold,1.4);ring(q,unit(sub(head,q)),1.33,.043,gold,1.32)}
 }
 
@@ -3094,7 +3404,10 @@ function chapterScenery(){
  if(p.bubble){let b=p.bubble,q=mad(b.at,up,.07);ring(q,up,b.r,.09,b.c,1.33);for(let j=0;j<6;j++)ring(q,dir(j*PI/6),b.r,.023,b.c,1.24,36,.5)}
  if(p.future||p.echo&&recall){
  let q=p.future?bound(mad(body(),unit(flat(forward)),2.6)):recall;
- let a=mix(body(),q,.32);if(p.echo&&!p.future)ray(mad(body(),up,.22),mad(q,up,.71),.026,gold,1.4);
+ let a=p.future?mix(body(),q,.61):q;if(p.echo&&!p.future){
+ let t=p.echoTrail||[];for(let j=1;j<t.length;j++)ray(mad(t[j-1],up,.075),mad(t[j],up,.075),.018,gold,1.25);
+ if(dist(head,q)<1.95)a=mad(a,unit(flat(forward)),1.75)
+ }
  for(let j=0;j<7;j++)ring(mad(a,up,.21+j*.24),up,.26,.025,p.future?ice:gold,1.34,10)
  }
  for(let e of living())if(p.vision||e.past){
@@ -3108,7 +3421,54 @@ function chapterScenery(){
  }
  }
 }
+// Grip drives the model. The pointing ray is reserved for targeting.
+function gripFrame(h){
+ const z=h.axis||h.d,y=h.top||up,x=h.side||unit(cross(z,y)),t=Number($('bladePitch').value)*PI/180;
+ let d=unit(add(mul(z,cos(t)),mul(y,sin(t))));
+ return {center:mad(mad(h.p,z,.018),y,.009),d,x,y:unit(cross(x,d))}
+}
+function glove(h,i,accent){
+ if(!h.tracked)return;
+ let weapon=i===1&&player.drawn&&!mist();
+ let {center,d,x,y}=gripFrame(h);
+ const r=mul(x,i),P=(a,b,c)=>mad(mad(mad(center,r,a),y,b),d,c);
+ let palm=[.135,.093,.09],trim=mist()?brass:silver;
+ // Solve the elbow on a two-link arm with an outward, downward pole.
+ let torso=unit(flat(forward)),right=cross(torso,up);
+ let shoulder=mad(mad(mad(head,right,.184*i),up,-.21),torso,-.095);
+ let wrist=mad(mad(center,h.axis,-.048),h.top,-.035);
+ let line=sub(wrist,shoulder),span=len(line),v=unit(line),pole=mad(mul(up,-1),right,.65*i);
+ let bend=unit(mad(pole,v,-dot(pole,v)));
+ let elbow=mad(mix(shoulder,wrist,.49),bend,sqrt(max(.002,.31*.31-.25*span*span)));
+ let F=t=>mix(wrist,elbow,t);
+ tube(F(.06),F(1),.044,.069,dark,12,0,true);
+ tube(F(.18),F(.83),.052,.073,blue,12,0,true);
+ for(let t of [.14,.23,.59,.82])tube(F(t),F(t+.041),.049+t*.031,.05+t*.031,t===.59?dark:trim,12);
+ if(len(sub(head,elbow))>.25)tube(elbow,mix(elbow,shoulder,.47),.071,.077,dark,12);
+ tube(wrist,center,.046,.047,palm,12,0,true);
+ tube(P(0,-.024,-.044),P(0,-.026,.04),.043,.049,palm,12,0,true);
+ let jewel=mad(wrist,h.top,.049);
+ gem(jewel,.012,.017,accent,1.1,8);shine(jewel,accent,.084,.39);
+ let extend=i===-1&&!player.guard&&!xrButtons.lg;
+ for(let k=0;k<4;k++){
+ let z=.034-k*.021;
+ let a=P(.033,-.018,z),b=P(.033,.024,z),c=P(-.003,.033,z),end=P(-.027,.013,z);
+ if(extend){
+ a=mad(h.p,h.side,i*.016);a=mad(a,h.top,.034-k*.021);
+ b=mad(a,h.axis,.062-k*.003);c=mad(b,h.axis,.029);end=mad(c,h.axis,.027-k*.002)
+ }
+ tube(a,b,.013,.012,palm,8,0,true);tube(mix(a,b,.43),mix(a,b,.67),.0135,.013,trim,8);
+ tube(b,c,.012,.011,palm,8,0,true);tube(c,end,.011,.009,dark,8,0,true)
+ }
+ tube(P(-.031,-.031,.005),P(-.038,.006,.047),.019,.015,palm,9);
+ tube(P(-.038,.006,.047),P(-.01,.029,.046),.015,.011,palm,9,0,true);
+ if(!weapon&&i===1&&mist()&&coins.length<capacity&&!player.guard&&player.slash<=0){
+ let coin=P(-.008,.047,.061);tube(coin,mad(coin,y,.006),.031,.031,brass,20,.41,true);
+ ring(mad(coin,y,.0067),y,.023,.003,gold,1,22)
+ }
+}
 function gauntlet(h,i,accent){
+ if(session){glove(h,i,accent);return}
  let d=h.axis||h.d,r=h.side||unit(cross(d,up)),v=h.top||unit(cross(r,d));
  let punch=i>0&&mist()?sin(PI*player.slash/.28):0;
  let a=mad(h.p,d,session?0:punch*.24);
@@ -3152,8 +3512,11 @@ function gameArt(){
  let f=e.fade/.8;knight(mad(e.p,up,-(1-f)*(1-f)*1.9*e.size),e.yaw+(1-f)*.7,e.size,e.kind,e.clock,0,0,0,f>.72?1:0,0,null);
  shine(mad(e.p,up,.5),e.kind==='seer'?violet:fire,2.2*e.size,f*.8);ring(mad(e.p,up,.05),up,(1.2-f)*1.5*e.size,.05*f,gold,1.3,30)
  }
- if(double){let a=double.p;for(let j=0;j<10;j++)ring(mad(a,up,.16+j*.17),up,.17+.12*sin(j*.38),.027,violet,1.18,20);gem(mad(a,up,1.83),.183,.28,ice,1);shine(mad(a,up,1),violet,2.3,1.16)}
+ decoyArt();
  for(let e of zones){let a=mad(e.p,up,.032);ring(a,up,e.r,.083,red,1.32);ring(a,up,e.r*e.time/1.62,.059,fire,1.24);for(let j=0;j<12;j++)gem(mad(a,dir(T*j/12),e.r),.04,.17,red,1.4)}
+ if(p.lashing){
+ let q=p.lashing.q;for(let i=0;i<3;i++)ring(q,up,.13+((clock+i/3)%1)*.7,.014,ice,1.28,22);
+ }
  for(let b of bolts){gem(b.p,.131,.14,b.c,1.8);ray(b.p,mad(b.p,b.v,-.12),.026,b.c,1.4);shine(b.p,b.c,1.58,1.45)}
  for(let a of effects){let f=a.time/a.d;if(a.kind==='coin'){let b=mix(a.q,a.p,f);cyl(b,.046,.1,.1,gold,9,1.46,true);shine(b,gold,.82,.89)}else if(a.kind==='line'){ray(a.p,a.q,a.r*f,a.c,1.46);shine(a.q,a.c,1,f)}
  else{let o=mad(a.p,up,.057);ring(o,up,a.r*(1-f),.012+.105*f,a.c,1.21,28);
@@ -3166,6 +3529,11 @@ function gameArt(){
  gauntlet(handR,1,ice);return
  }
  if(mode==='story'){if(selected&&(dialogue[0][0]===names[selected]||!p.drawn))showGuide();return}
+ if(sweep&&sweep.armed){
+ let a=mad(handR.p,unit(sweep.peak),.12),b=mad(a,unit(sweep.peak),.34);
+ ray(a,b,.007,ice,1.3);gem(b,.022,.047,ivory,1.2);
+ ring(mix(a,b,.84),unit(sweep.peak),.047,.006,sweep.distance>.245?gold:ice,1.18,18)
+ }
  if(mist()){
  coinArt();let anchor=anchorTarget();if(anchorPriority(beam,anchor))beam=null;
  if(anchor&&!beam){ray(handL.p,anchor,.008,ice,1.18);shine(anchor,ice,1.63,.58)}
@@ -3173,10 +3541,12 @@ function gameArt(){
  }else if(!p.drawn||p.form>0)showGuide();
  const [a,b]=bladeEnds(),accent=p.flare?fire:p.riposte?gold:c;
  gauntlet(handL,-1,accent);gauntlet(handR,1,accent);
- if(!mist()&&p.drawn)sword(a,mix(a,b,max(.11,1-p.form/.48)),.071,hues[selected],blue,handR.side);
+ if(!mist()&&p.drawn&&(!session||handR.tracked))sword(a,mix(a,b,max(.15,1-p.form/.48)),arms[selected][2],hues[selected],blue,handR.side,selected);
  if(p.guard||p.armor){let o=mad(a,forward,.22),n=unit(forward);ring(o,n,.261,.018,p.parry?gold:ice,1.4,8);ring(o,n,.292,.006,ice,1.23,8);shine(o,ice,.64,.45)}
  if(!mist()&&p.drawn)for(let j=1;j<trails.length;j++){let w=trails[j-1],z=trails[j];if(dist(w.b,z.b)<.65)quad(w.a,w.b,z.b,z.a,tint(accent,z.time*7),1)}
- if(session)for(let h of [handR,handL]){let targetPoint=h===handR?aim:beam;let at=targetPoint?center(targetPoint):mad(h.p,h.d,4.5);let dep=dist(at,h.p);let v=mad(h.p,h.d,dep);ring(v,h.d,dep*.005,dep*.002,h===handR?ivory:ice,1.26,16)}
+ if(session)for(let h of [handR,handL]){
+ if(!h.tracked||h.stale||h===handR&&!mist()&&(!canFly()||useSweep())||sketch)continue;
+ let targetPoint=h===handR?aim:beam;let at=targetPoint?center(targetPoint):mad(h.p,h.d,4.5);let dep=dist(at,h.p);let v=mad(h.p,h.d,dep);ring(v,h.d,dep*.005,dep*.002,h===handR?ivory:ice,1.26,16)}
 }
 function metalHand(i){return i===0?brass:dark}
 
@@ -3239,6 +3609,7 @@ function overlay(g,W,H,vp,vr=false){
  if(flashHit>0&&!vr){let z=g.createRadialGradient(0,0,h*.26,0,0,w*.59);z.addColorStop(0,'#ff250000');z.addColorStop(1,'rgba(255,60,18,'+flashHit+')');rect(-w/2,top,w,h,z)}
  if(!vr&&!flight){g.beginPath();g.arc(0,0,aim?6:2.6,0,T);g.strokeStyle='#0a1128a1';g.lineWidth=2;g.stroke();g.fillStyle=aim?amber:'#ffffffe0';g.fill()}
  let hint='',b=boss();
+ if(sketch)caption(sketch.ready?'Release to weave':'Draw until the trail turns gold',top+96,cream);
  if(lesson()){
  let row=lessons[levelNo],info=drillInfo(),line=drillText(vr),title=row?kit[0]+'   /   LV '+(levelNo+1)+'   '+row[0]+'   ·   '+(actionNo+1)+' of '+(row.length-1):kit[0]+'   /   Training complete';
  let wide=clamp(max(info.length*8.5,prompt(line).length*10.2,title.length*8.1)+64,438,1050);
@@ -3247,10 +3618,11 @@ function overlay(g,W,H,vp,vr=false){
  let q=task()==='Walk'?hallGoal:trainingDummy?.p;
  if(q&&['Trial','Strike','Walk','Zinc','Iron','Gravitation','Follow','Chromium','Malatium','Division','Adhesion','Cohesion','Abrasion','Transformation','Nicrosil','Transportation'].includes(task())&&dot(unit(flat(sub(q,head))),unit(flat(forward)))<.58&&alertTime<=0)caption(dot(sub(q,head),cross(forward,up))>0?'Turn right   ›':'‹   Turn left',top+50,cream)
  }else if(explore()){
- if(clock<showHelp)hint=!canFly()?(mist()?(vr?'RT toss   ·   LT push   ·   Left grip pull':'Click toss   ·   Q push   ·   E pull'):[3,4].includes(selected)?((kit[1]==='Abrasion'?(vr?'Left trigger':'Q'):(vr?'Left grip':'E'))+' to glide   ·   Guard to brake'):(vr?'Y blade   ·   Left hand Surges':'C blade   ·   Q / E Surges')):vr?'RT   Point to fly    ·    A   Hover    ·    B   Menu':'Click to fly   ·   W steer   ·   Shift boost   ·   Space hover';
+ if(clock<showHelp)hint=!canFly()?(mist()?(vr?'RT toss   ·   LT push   ·   Left grip pull':'Click toss   ·   Q push   ·   E pull'):[3,4].includes(selected)?((kit[1]==='Abrasion'?(vr?'Left trigger':'Q'):(vr?'Left grip':'E'))+' to glide   ·   Guard to brake'):(vr?'Y blade   ·   Left hand Surges':'C blade   ·   Q / E Surges')):useSweep()?'Hold RT   ·   Sweep to fly   ·   Release   ·   A to hover':vr?'RT   Point to fly    ·    A   Hover    ·    B   Menu':'Click to fly   ·   W steer   ·   Shift boost   ·   Space hover';
  if(canFly()&&course&&!flight?.braked&&dist(head,gates[waypoint])<85){let d=sub(gates[waypoint],head),a=atan2(dot(d,cross(forward,up)),dot(d,forward));if(abs(a)>.55)txt(a>0?'›':'‹',Math.sign(a)*min(351,w*.36),0,34,cream)}
  }else if(duel()){
- if(clock<showHelp)hint=mist()?(vr?'RT   Throw    ·    Y   Metals':'Click   Throw    ·    C   Metals'):!p.drawn?(vr?'Y   Summon your blade':'C   Summon your blade'):(vr?'Cross swords or squeeze right grip at impact':'Right click at impact, then click to counter');
+ if(clock<showHelp&&canFly()&&p.drawn)hint=useSweep()?'Swing to cut   ·   Hold RT and sweep to fly':vr?'Aim away and tap RT to fly':'Click open sky to fly   ·   Right click to guard';
+ else if(clock<showHelp)hint=mist()?(vr?'RT   Throw    ·    Y   Metals':'Click   Throw    ·    C   Metals'):!p.drawn?(vr?'Y   Summon your blade':'C   Summon your blade'):(vr?'Cross swords or squeeze right grip at impact':'Right click at impact, then click to counter');
  if(!alertTime||alertTime<0)txt('V E Y R     /     '+(foes[0].hp<280?'SECOND STANCE':'GLASS COURT'),0,top+49,16,cream)
  }else if(nearby)hint=(vr?'A   ':'F   ')+nearby.label;
  else if(ride)hint='Crossing the bead sea';
@@ -3259,6 +3631,14 @@ function overlay(g,W,H,vp,vr=false){
  else if(step===0)hint=vr?'Walk to the letter   ·   A to read':'WASD to move   ·   F to read';
  if(atLock())hint=mist()?(vr?'Left grip to Pull':'E to Pull'):(!player.drawn?(vr?'Y to summon your blade':'C to summon your blade'):(vr?'Right trigger to cut':'Click to cut'));
  if(explore()&&p.height<=.1&&!flight)hint=(vr?'A':'F')+'  ·  Return to Skywatch';
+ if(chat&&guide&&!player.drawn){
+ let [gx,gy,gz]=screen(mad(guide.p,up,.32));
+ if(gz>0&&abs(gx)<w*.55&&abs(gy)<h*.54){
+ let sz=vr?20:17,bw=min(w-34,chat.words.length*sz*.52+52),cx=clamp(gx,-w/2+bw/2+6,w/2-bw/2-6),cy=clamp(gy-29,top+105,btm-143);
+ g.save();g.globalAlpha=clamp((chat.until-clock)*3);plate(cx,cy,bw,62,'#071523e8');
+ txt(names[selected].toUpperCase(),cx,cy-13,14,aqua,'center',true);txt(chat.words,cx,cy+11,sz,white);g.restore()
+ }
+ }
  if(handLost&&vr)hint='Wake both controllers';
  if(hint)caption(hint,btm-51);
  if(!lesson()&&alertTime>0&&(!explore()||clock>=showHelp))caption(alertText,top+47,cream);
@@ -3268,10 +3648,11 @@ function overlay(g,W,H,vp,vr=false){
  }
  if(b&&alertTime<=0){let name=exposedBoss(b)?'Break both chimes':'The Tollkeeper';caption(name,top+42,cream);bar(-96,top+65,192,b.hp/b.max,'#ff895b')}
  if((duel()||!field())&&(p.hp<100||living().length||castTime>clock)){
- let x=34-w/2;bar(x,btm-46,141,p.hp/100,'#ff7156');bar(x,btm-37,141,p.power/100,mist()?amber:aqua);if(p.charge===100)txt('X   Flare',x,btm-66,15,cream,'left')
+ let x=34-w/2;bar(x,btm-46,141,p.hp/100,'#ff7156');bar(x,btm-37,141,p.power/100,mist()?amber:aqua);if(p.charge===100)txt('X   '+kit[3],x,btm-66,15,cream,'left')
  }
  if(lesson()&&alertTime>0)caption(alertText,top+47);
  if(mist()&&(clock<p.countTime||coins.length===capacity||lesson()&&['Drop','Recall','Steel'].includes(task()))){plate(0,top+159,155,32);txt((capacity-coins.length)+' / '+capacity+' coins',0,top+159,16,cream)}
+ if(selected===6&&(sketch||double)&&field())bar(-68,btm-(lesson()?146:94),136,p.power/100,aqua);
  if(p.skate&&!lesson()){bar(-61,btm-93,122,p.power/100,aqua)}
  if(flight&&(flight.gear>1||p.power<99)){
  let x=0,y=btm-(lesson()?169:105);
@@ -3306,9 +3687,9 @@ function overlay(g,W,H,vp,vr=false){
  diamond(...map(head[0],head[2]),12,aqua);if(canFly())diamond(...map(gates[waypoint][0],gates[waypoint][2]),9,amber);
  txt(visited.size+' / '+ports.length+' islands'+(canFly()?'    ·    '+waypoint+' gates'+(lapBest?'    ·    '+lapBest.toFixed(1)+' s best':''):''),0,145,18,pale)
  }else{
- let list=mist()?['Throw a coin','Push','Pull  /  Hold to swing','Metals']:['Attack',ability(0),ability(1),'Summon or dismiss'];
- list.push('Guard','Jump  /  Dodge','Flare','Playtest note');
- list.forEach((label,i)=>{let y=-150+i*39;txt((vr?['Right trigger','Left trigger','Left grip','Y','Right grip','A','X','Right stick']:['Click','Q','E','C','Right click','Space','X','N'])[i],-219,y,20,aqua,'left');txt(label,210,y,20,white,'right')})
+ let list=mist()?['Throw a coin','Push','Pull  /  Hold to swing','Metals']:[vr?(canFly()?'Swing / RT to fly':'Swing to cut'):'Melee strike',ability(0),ability(1),'Summon or dismiss'];
+ list.push('Guard',canFly()?'Hover / dodge':'Jump  /  Dodge',kit[3],'Playtest note');
+ list.forEach((label,i)=>{let y=-150+i*39;txt((vr?[mist()?'Right trigger':'Blade','Left trigger','Left grip','Y','Right grip','A','X','Right stick']:['Click','Q','E','C','Right click','Space','X','N'])[i],-219,y,20,aqua,'left');txt(label,210,y,20,white,'right')})
  }
  plate(0,202,240,56,hover===0?cream:'#223952');txt('Back',0,202,21,hover===0?ink:white)
  }else{
@@ -3324,8 +3705,9 @@ function overlay(g,W,H,vp,vr=false){
  }
  if(cursor&&vr){let [x,y]=cursor;g.beginPath();g.arc(x,y,8,0,T);g.lineWidth=3;g.strokeStyle='#021124';g.stroke();g.fillStyle='#82faff';g.fill()}
  }else if(mode==='result'){
- plate(0,0,510,277);txt('THE GLASS COURT    /    VEYR',0,-94,15,aqua);txt(duelResult,0,-36,49,cream,'center',true);
- txt(duelParries+' parries    ·    '+duelHits+' hits taken',0,23,21);
+ plate(0,0,522,288);txt('THE GLASS COURT    /    VEYR',0,-94,15,aqua);txt(duelResult,0,-36,49,cream,'center',true);
+ txt(duelParries+' parries    ·    '+player.breaks+' breaks    ·    '+duelHits+' hits taken',0,12,20);
+ txt(player.roundTime.toFixed(1)+' s'+(player.record?'    ·    New '+kit[0]+' best':recordTime()?'    ·    Best '+recordTime().toFixed(1)+' s':''),0,51,17,aqua);
  txt(vr?'RT   Rematch      ·      LT   Leave':'Enter   Rematch      ·      Q   Leave',0,91,19,cream)
  }else{
  rect(-w/2,top,w,h,'#040d19e6');
@@ -3399,7 +3781,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyF')interact();if(e.code==='KeyX')special();
  if(e.code==='KeyC')cycle();if(e.code==='KeyQ')cast(0);if(e.code==='KeyE')gripIron();if(e.code==='Space')evade();if(e.code==='KeyR')guard(true);if(e.code==='KeyJ'){leftHeld=true;attack()}
 });
-addEventListener('keyup',e=>{delete keys[e.code];if(!session&&e.code==='KeyE')letGo();if(!session&&e.code==='KeyC')releaseWheel();if(!session&&e.code==='KeyR')guard(false);if(!session&&e.code==='KeyJ')leftHeld=false});
+addEventListener('keyup',e=>{delete keys[e.code];if(!session&&e.code==='KeyQ')finishInk();if(!session&&e.code==='KeyE')letGo();if(!session&&e.code==='KeyC')releaseWheel();if(!session&&e.code==='KeyR')guard(false);if(!session&&e.code==='KeyJ')leftHeld=false});
 addEventListener('blur',()=>{if(!session&&mode==='fight')pause();keys={};leftHeld=false;mouseDrag=false});
 function desktop(t){
  if(session)return;
@@ -3441,15 +3823,15 @@ const position=m=>[m[12],m[13],m[14]],front=m=>[-m[8],-m[9],-m[10]],above=m=>[m[
 const handSeen={};
 function xrHand(frame,src,handed,dt){
  let pose=src&&frame.getPose(src.targetRaySpace,space),grip=src?.gripSpace&&frame.getPose(src.gripSpace,space);
- if(!pose){
+ if(!pose&&!grip){
  // Controllers drop out for a few frames near the body or behind the head. Hold the last pose before calling one lost.
  let seen=handSeen[handed];
- if(seen&&(seen.gone+=dt)<.6)return {...seen.hand,p:add(head,seen.offset)};
+ if(seen&&(seen.gone+=dt)<.6)return {...seen.hand,p:add(head,seen.offset),stale:true};
  return {p:mad(mad(head,forward,.41),up,-.33),d:forward,tracked:false}
  }
- let m=pose.transform.matrix,g=grip?.transform.matrix||m;
+ let m=(pose||grip).transform.matrix,g=grip?.transform.matrix||m;
  let axis=rot(front(g),trackingYaw),top=rot(above(g),trackingYaw),side=unit(cross(axis,top));
- let hand={p:add(tracking,rot(position(g),trackingYaw)),d:rot(front(m),trackingYaw),axis,top,side,tracked:true};
+ let hand={local:position(g),p:add(tracking,rot(position(g),trackingYaw)),d:rot(front(m),trackingYaw),axis,top,side,tracked:true};
  handSeen[handed]={hand,offset:sub(hand.p,head),gone:0};
  return hand
 }
@@ -3472,14 +3854,14 @@ function controls(frame,pose,dt){
  let tap=k=>now[k]&&!xrButtons[k];if(tap('note'))notebook.toggle();
  let ax=g=>g?.axes||[],la=ax(L),ra=ax(R),x=la[la.length-2]||0,z=-(la[la.length-1]||0),turn=ra[ra.length-2]||0;
  let angle=+$('turnOption').value;
- if(!wheel&&!now.note&&!(mist()&&now.y)&&mode==='fight'&&L&&R&&(angle?abs(turn)>.69&&!stickLock:abs(turn)>.18)){
+ if(!wheel&&!sweep&&!sketch&&!now.note&&!(mist()&&now.y)&&mode==='fight'&&L&&R&&(angle?abs(turn)>.69&&!stickLock:abs(turn)>.18)){
  trackingYaw+=angle?Math.sign(turn)*PI*angle/180:turn*dt*2.1;tracking=sub(head,rot(local,trackingYaw));forward=rot(face,trackingYaw);stickLock=true;oldSword=null
  }
  let vert=ra[ra.length-1]||0;if(abs(turn)<.3&&(mode!=='metals'||abs(vert)<.3))stickLock=false;
  handL=xrHand(frame,xrInputs.left,-1,dt);handR=xrHand(frame,xrInputs.right,1,dt);
  handLost=!handL.tracked||!handR.tracked;
  if(tap('menu')||tap('b'))pause();
- else if(handLost&&mode==='fight'){wheel=null;oldSword=null;leftHeld=false;if(flight&&!flight.braked)brake()}
+ else if(handLost&&mode==='fight'){sweep=sketch=null;wheel=null;oldSword=null;leftHeld=false;if(flight&&!flight.braked)brake()}
  else if(mode==='pause'&&field()&&tap('x'))switchField(lesson()?'sky':'hall');
  else if(mode==='pause'){
  boardAim();if(tap('rt'))menuSelect(hover);else if(tap('a'))pause()
@@ -3495,8 +3877,8 @@ function controls(frame,pose,dt){
  walk(x,z,dt);guard(now.rg);leftHeld=now.rt;
  if(tap('y')){cycle();if(wheel){if(tap('rg')||tap('stick'))flipWheel();pointWheel(turn,vert)}}
  if(!wheel){
- if(tap('rt'))primary();
- if(tap('lt'))cast(0);if(tap('lg'))gripIron();if(tap('x'))special();
+ if(!strokeTick(now,tap,dt)&&tap('rt'))primary();
+ if(handL.stale)sketch=null;else if(tap('lt'))cast(0);if(!now.lt&&sketch)finishInk();if(tap('lg'))gripIron();if(tap('x'))special();
  if(tap('a')){
  if(finished())switchField('sky');
  else if(!field()&&nearby||explore()&&player.height<=.1)interact();
