@@ -1060,93 +1060,238 @@ function showGuide(){
  for(let j=1;j<g.trail.length&&t>.86;j++)if(dist(g.trail[j],g.trail[j-1])<1.8)ray(g.trail[j],g.trail[j-1],.012*(1-j/15),c,1.25);
  spirit(q,selected,.96*(1-f*.72))
 }
+// Smooth-shaded shapes for the spren. Colour may be a constant or a function of the surface normal.
+function skin(grid,norm,col,g){
+ let shade=typeof col==='function'?row=>row.map(col):null,C=shade&&shade(norm[0]);
+ for(let i=1;i<grid.length;i++){let a=grid[i-1],b=grid[i],u=norm[i-1],v=norm[i],m=a.length,D=shade&&shade(v);
+ for(let j=0;j<m;j++){let k=j+1===m?0:j+1,c0=C?C[j]:col,c1=D?D[j]:col,c2=D?D[k]:col,c3=C?C[k]:col;
+ vert(a[j],u[j],c0,g);vert(b[j],v[j],c1,g);vert(b[k],v[k],c2,g);vert(a[j],u[j],c0,g);vert(b[k],v[k],c2,g);vert(a[k],u[k],c3,g)}
+ C=D}
+}
+// A headset rebuilds these on a much slower processor, so it gets fewer facets.
+const facets=(n,least)=>session?max(least,Math.round(n*.68)):n;
+// Ellipsoid with half-axis vectors r, u, b.
+function orb(c,r,u,b,col,g=0,n=10,m=7){
+ n=facets(n,5);m=facets(m,4);
+ let G=[],N=[],R=mul(r,1/dot(r,r)),U=mul(u,1/dot(u,u)),B=mul(b,1/dot(b,b));
+ for(let i=0;i<=m;i++){let a=PI*i/m,s=sin(a),y=cos(a),row=[],ns=[];
+ for(let q of circ(n)){let x=s*q[0],z=s*q[1];row.push(mad(mad(mad(c,r,x),u,y),b,z));ns.push(unit(mad(mad(mul(R,x),U,y),B,z)))}
+ G.push(row);N.push(ns)}
+ skin(G,N,col,g)
+}
+// Smooth tube through a list of points. Radius is interpolated along the given stops.
+function flow(pts,radii,col,g=0,n=7){
+ n=facets(n,4);
+ let G=[],N=[],last=pts.length-1,ref=null;
+ for(let i=0;i<=last;i++){
+ let d=unit(sub(pts[min(last,i+1)],pts[max(0,i-1)]));
+ let x=ref?unit(mad(ref,d,-dot(ref,d))):basis(d)[0],y=cross(d,x);ref=x;
+ let f=i/last*(radii.length-1),e=min(radii.length-2,f|0),r=radii[e]+(radii[e+1]-radii[e])*(f-e),row=[],ns=[];
+ for(let q of circ(n)){let v=add(mul(x,q[0]),mul(y,q[1]));row.push(mad(pts[i],v,r));ns.push(v)}
+ G.push(row);N.push(ns)}
+ skin(G,N,col,g)
+}
+const bend=(a,b,c,n=6)=>Array.from({length:(n=facets(n,4))+1},(_,i)=>{let t=i/n;return mix(mix(a,b,t),mix(b,c,t),t)});
+const hash=i=>{let x=sin(i*127.1+3.7)*43758.5453;return x-Math.floor(x)};
+// The ten companions. Forms follow the books where they describe one, in miniature:
+// honorspren, highspren, ashspren, cultivationspren, mistspren, Cryptic, inkspren, lightspren, peakspren.
+// Peal has no counterpart there and is an original storm-and-bell design.
+// Local axes face the companion: +x side, +y up, -z toward the viewer. A figure stands about .32 k tall.
 function spirit(p,n,k=1){
- if(n===1){
- let c=hues[n],t=clock*4,back=unit(flat(sub(p,head))),side=cross(back,up);
- let P=(x,y,z=0)=>mad(mad(mad(p,side,k*x),up,k*y),back,k*z);
- let stroke=(a,b,w,h,col=c)=>tube(a,b,w*k,h*k,col,9,1.18,true);
- let neck=P(0,.097),hip=P(0,-.012);
- stroke(hip,neck,.028,.046);stroke(P(0,.104),P(0,.152),.035,.029,ivory);
- stroke(P(0,.147),P(0,.17),.037,.021);
+ let t=clock*2+n,c=hues[n],back=unit(flat(sub(p,head)));if(len(back)<.1)back=[0,0,-1];
+ let side=cross(back,up),bob=.006*sin(t*1.1);
+ const W=(x,y,z=0)=>mul(mad(mad(mul(side,x),up,y),back,z),k),P=(x,y,z=0)=>add(p,W(x,y+bob,z));
+ const ball=(x,y,z,a,b,d,col,g=0,u=10,m=7)=>orb(P(x,y,z),W(a,0),W(0,b),W(0,0,d),col,g,u,m);
+ const limb=(a,b,e,r,col,g=0,u=7)=>flow(bend(P(...a),P(...b),P(...e)),r.map(v=>v*k),col,g,u);
+ const wire=(a,b,w,col,g=1.2)=>ray(P(...a),P(...b),w*k,col,g);
+ // Rows are [height, half width, half depth, forward shift]. fold adds pleats.
+ const drift=(y,sway)=>sway*(.09-y)*sin(t*.9+y*6);
+ const lathe=(rows,col,g=0,u=14,fold=0,sway=0)=>{
+ let G=[],N=[];
+ for(let [y,w,d,z=0] of rows){let row=[],ns=[];
+ for(let j=0;j<u;j++){let [x,s]=circ(u)[j],f=1+fold*(j%2?1:-1),lag=drift(y,sway);
+ row.push(P(x*w*f+lag,y,s*d*f+z));ns.push(unit(W(x/w,.25*fold,s/d)))}
+ G.push(row);N.push(ns)}
+ skin(G,N,col,g)
+ };
+ const eyes=(y,z,x,a,b,col,g)=>{let shut=sin(t*.61)>.985?.15:1;for(let s of [-1,1])ball(s*x,y,z,a,b*shut,.004,col,g,8,5)};
+
+ if(n===1){ // Rill: a young woman of blue-white light whose dress frays into mist, wound in a ribbon
+ let pale=[.8,.95,1],dress=[.36,.78,1],lit=.62;
+ ball(0,.121,0,.0275,.035,.029,pale,lit,12,9);limb([0,.095,.004],[0,.082,.004],[0,.07,.003],[.011,.0105,.015],pale,lit);
+ lathe([[.078,.012,.012],[.067,.036,.02],[.05,.033,.024],[.024,.021,.018],[.004,.024,.021],[-.03,.041,.037],[-.075,.058,.053],[-.112,.071,.066]],dress,lit,18,.05,.16);
+ for(let j=0;j<13;j++){let a=j*T/13,x=cos(a),z=sin(a),q=.05+.035*hash(j)+.018*sin(t*1.4+j*2);
+ let o=drift(-.105,.16);limb([x*.064+o,-.1,z*.059],[x*.075+o*1.2,-.13-q*.3,z*.066+.01],[x*.058+o*1.5+.014*sin(t+j),-.12-q,z*.05+.035],[.0135,.008,0],j%3?dress:pale,j%3?.62:.8,6)}
+ for(let s of [-1,1]){let w=.018*sin(t*.9+s);
+ limb([s*.035,.064,0],[s*.07,.03,-.002],[s*.071+w*.4,.004+w,-.036],[.0105,.008,.0055],pale,lit);ball(s*.071+w*.4,.001+w,-.041,.0065,.0085,.006,pale,lit,7,5)}
+ for(let j=0;j<11;j++){let a=(j/10-.5)*2.7,x=sin(a)*.027,z=cos(a)*.021,f=t*1.2-j*.4;
+ limb([x*.6,.153,z*.3],[x*1.7,.125,z+.012],[x*1.9+.028*sin(f),.035+.022*hash(j)+.012*cos(f),z+.052+.02*sin(f*.7)],[.012,.0105,.001],j%3?[.55,.86,1]:pale,.72,5)}
+ eyes(.1195,-.0262,.0102,.0032,.0046,[.03,.2,.55],.8);
+ for(let s of [-1,1])limb([s*.0055,.1275,-.0275],[s*.0105,.1305,-.0268],[s*.0165,.1275,-.0225],[.0004,.001,.0003],[.3,.6,.85],.7,4);
+ limb([-.0052,.1045,-.0268],[0,.1015,-.0282],[.0052,.1045,-.0268],[.0004,.0012,.0004],[.25,.5,.8],.7,5);
+ let prev;for(let i=0;i<=44;i++){let u=i/44,a=u*T*1.85+t*.9,r=.076+.034*sin(PI*u),y=-.15+.31*u,h=.0052*sin(PI*u)+.0006;
+ let b=[P(cos(a)*r,y-h,sin(a)*r),P(cos(a)*r,y+h,sin(a)*r)];if(prev)quad(prev[0],b[0],b[1],prev[1],i%11<5?pale:c,1.25);prev=b}
+ shine(P(0,.03),c,.62*k,.5);for(let j=0;j<5;j++)shine(P(.05*sin(j*2.4+t*.4),-.15-.012*j,.03),dress,.13*k,.4);return
+ }
+ if(n===2){ // Kest: a man-shaped hole in the world with stars inside, standing in the tear he came through
+ let night=[.045,.05,.13],rim=[.72,.84,1],edge=j=>{let y=j/14*2-1;return [(.066*pow(max(0,1-y*y),.7)+.004)*(1+.42*(hash(j*3+1)-.5)),.012+y*.235]};
+ for(let s of [-1,1])for(let j=0;j<14;j++){let [x,y]=edge(j),[X,Y]=edge(j+1);
+ quad(P(0,y,.05),P(s*x,y,.05),P(s*X,Y,.05),P(0,Y,.05),black,-1);wire([s*x,y,.049],[s*X,Y,.049],.0022+.0012*sin(t*2+j),rim,1.35);
+ if(j%4===2)wire([s*x,y,.049],[s*(x+.03+.02*hash(j)),y+.028*(hash(j+9)-.4),.052],.0014,rim,1.2)}
+ // Each part has a slightly larger bright copy behind it, which reads as an outline.
+ let hole=f=>{f(.0032,.022,rim,1.2);f(0,0,night,-1)};
+ hole((e,z,col,g)=>{
+ ball(0,.121,z,.026+e,.034+e,.026,col,g,12,8);
+ lathe([[.086,.011+e,.012,z],[.07,.045+e,.02,z],[.04,.037+e,.023,z],[.004,.027+e,.019,z],[-.03,.031+e,.02,z],[-.036,.02,.014,z]],col,g,14);
  for(let s of [-1,1]){
- let elbow=P(.064*s,.061+.023*sin(t+s),.017),hand=P(s*.098,.018+.044*sin(t+s),-.036);
- stroke(P(s*.031,.086),elbow,.013,.009);stroke(elbow,hand,.011,.006,ivory);
- let knee=P(s*.022,-.095+.02*sin(t+s),s*.023),foot=P(s*.032,-.175+.013*sin(t+s),.047+s*.025);
- stroke(hip,knee,.017,.012);stroke(knee,foot,.012,.006);
+ limb([s*.043,.066,z],[s*.062,.02,z],[s*.05,-.026+.004*sin(t),z-.012],[.0125+e,.0095+e,.0075+e],col,g);
+ limb([s*.0165,-.026,z],[s*.021,-.08,z-.004],[s*.021,-.142,z],[.0155+e,.0115+e,.008+e],col,g);
+ limb([s*.021,-.139,z],[s*.023,-.147,z-.01],[s*.024,-.149,z-.024],[.0085+e,.0085+e,.005+e],col,g)}});
+ for(let j=0;j<46;j++){let y=.148-.29*hash(j),x=(hash(j+50)-.5)*(y>.09?.042:y>-.03?.068:.056);
+ if(y<-.03&&abs(x)<.01)x+=.015;
+ let tw=.0011+.0013*max(0,sin(t*(1+hash(j+7))+j*3));gem(P(x,y,-.03),tw*k,tw*1.5*k,j%6?ivory:ice,1.6,4)}
+ for(let j=0;j<12;j++)gem(P((hash(j+90)-.5)*.07,-.19+.41*hash(j+70),.046),.0014*k,.0021*k,ivory,1.5,4);
+ shine(P(0,.02,.05),blue,.5*k,.3);return
  }
- for(let j=0;j<10;j++){
- let a=j*T/10,pt=(i,y,z)=>P(cos(i)*y,z,sin(i)*y+.033);
- quad(pt(a,.024,.024),pt(a+.63,.024,.024),pt(a+.63,.082,-.106+.014*sin(t+a)),pt(a,.082,-.106+.014*sin(t+a)),j%2?c:ice,1.2);
- let v=P(.027*cos(a),.15,.015*sin(a));
- for(let i=1;i<=7;i++){let b=P(.037*cos(a)+.023*sin(t-.63*i),.15-i*.017+.015*sin(.43*i+a+t),.013*sin(a)+i*.038);stroke(v,b,.008-i*.0009,.008-(i+1)*.0009,j%3?c:ivory);v=b}
- }
- shine(p,c,.69*k,.69);return
- }
- // Nine small travelling spirits. Local axes face their companion without tracking head rotation.
- let t=clock*3+n,c=hues[n],back=unit(flat(sub(p,head))),side=cross(back,up);
- const P=(x,y,z=0)=>mad(mad(mad(p,side,k*x),up,k*y),back,k*z);
- const L=(a,b,w,v,col=c,g=.88)=>tube(a,b,w*k,v*k,col,9,g,true);
- const dotAt=(x,y,z,w,h,col=c,g=1)=>gem(P(x,y,z),k*w,k*h,col,g,8);
- const halo=(q,r,col,normal=back,part=1)=>ring(q,normal,r*k,.006*k,col,1.15,30,part,t*.32);
- let mask=n===6||n===2||n===7,coat=tint(c,.4),bounce=.012*sin(t*1.2);
- L(P(0,-.056),P(0,.052),.049,.038,coat,.68);
- L(P(0,.043),P(0,.065),.061,.032,ivory);
- L(P(0,.059),P(0,.121),.058,.072,mask?dark:c,mask?.23:.84);
- L(P(0,.121),P(0,.152),.072,.038);
- dotAt(0,.013,-.047,.015,.023,ivory,1.32);
+ if(n===3){ // Fleck: ash-white skin that flakes away over bone and ember, crackling with branching fire
+ let ashen=[.83,.79,.76],bone=[1,.95,.84],ember=[1,.36,.06],hot=[1,.66,.2],lit=.1,flick=j=>1.05+.4*sin(t*3+j*1.9);
+ ball(0,.12,0,.029,.036,.03,ashen,lit,12,9);limb([0,.094,.003],[0,.082,.003],[0,.07,.002],[.0105,.0095,.014],bone,.2);
+ lathe([[.074,.014,.012],[.064,.043,.021],[.036,.039,.025],[.004,.026,.02],[-.028,.029,.021],[-.036,.018,.014]],ashen,lit,14);
  for(let s of [-1,1]){
- let toe=P(.04*s,-.123+s*bounce,.024*s);
- L(P(.022*s,-.044),toe,.018,.013);dotAt(.04*s,-.125+s*bounce,.024*s,.021,.014);
- let arm=P(.077*s,.016+bounce,.013),palm=P(.102*s,.023+.035*sin(t+s),-.044);
- L(P(s*.032,.035),arm,.019,.012);L(arm,palm,.014,.011);
- gem(palm,.015*k,.019*k,ivory,1,7);
- dotAt(.026*s,.098,-.065,.012,sin(.66*t)>.982?.002:.017,mask?c:black,mask?1.32:0);
- dotAt(.028*s,.103,-.075,.0035,.004,ivory,1.44);
- if(n===2){ // swept silver horns and split mantle
- L(P(.049*s,.12),P(.103*s,.208,.065),.026,.001);
- tri(P(.031*s,.05),P(.15*s,-.089,.14),P(0,-.047),blue,.82)
- }else if(n===3){
- for(let j=0;j<5;j++)dotAt(s*(j*.014+.009),.142+.018*sin(t+j),.011*j,.019,.093-j*.011+.015*sin(t*2+j),j%2?gold:fire,1.27);
- for(let j=0;j<3;j++)dotAt(s*(.097+.024*cos(t+j)),(clock*.16+.093*j)%.29-.08,.067,.007,.014,gold)
- }else if(n===4){
- let a=P(.032*s,.115);
- for(let i=1;i<13;i++){
- let b=P(s*(.038+.062*sin(i*.43)),.123+.016*i-.00096*i*i,.015*i);
- L(a,b,.008,.006,mint);
- if(i%3===0)tri(a,b,mad(a,side,k*s*(i%2?.057:-.046)),i%2?mint:gold,1.04);
- a=b
+ // His left forearm has burned down to the bones.
+ limb([s*.042,.06,0],[s*.066,.034,.004],[s*.068,.014,-.002],[.0125,.0105,.0095],ashen,lit);
+ if(s<0){for(let i of [-1,1])limb([s*.068+i*.0032,.013,-.002],[s*.07+i*.0045,-.006,-.012],[s*.07+i*.002,-.02,-.026],[.0032,.0022,.003],bone,.35,5);ball(s*.068,.013,-.002,.008,.006,.008,ember,flick(1),8,5)}
+ else limb([s*.068,.014,-.002],[s*.073,-.008,-.01],[s*.07,-.022,-.026],[.0095,.0085,.007],ashen,lit);
+ for(let i=0;i<4;i++)limb([s*.07+(i-1.5)*.0036,-.022,-.027],[s*.07+(i-1.5)*.005,-.032,-.032],[s*.07+(i-1.5)*.005,-.038,-.03],[.0026,.0022,.0014],s<0?bone:ashen,.2,4);
+ limb([s*.016,-.028,0],[s*.022,-.08,-.007],[s*.023,-.136,0],[.0165,.0125,.0085],ashen,lit);limb([s*.023,-.134,0],[s*.025,-.143,-.012],[s*.026,-.145,-.026],[.009,.0085,.005],ashen,lit)}
+ for(let j=0;j<4;j++)for(let s of [-1,1])limb([s*.004,.052-j*.011,-.0245],[s*.018,.054-j*.011,-.0265],[s*.03,.047-j*.011,-.0175],[.0021,.0021,.001],bone,.4,4);
+ ball(0,.036,-.018,.017,.022,.0075,ember,flick(2),10,6);
+ // Glowing seams across the face, hip and legs.
+ for(let [a,b,d] of [[[-.021,.139,-.0215],[-.012,.126,-.029],[-.017,.11,-.0265]],[[-.012,.126,-.029],[-.003,.133,-.0305],[.004,.147,-.022]],[[.02,.107,-.0225],[.012,.1,-.0235],[.006,.09,-.019]],[[-.02,.004,-.0165],[-.006,-.008,-.022],[.012,-.022,-.0205]],[[.02,-.05,-.0155],[.026,-.075,-.0175],[.019,-.105,-.0145]],[[-.022,-.06,-.0165],[-.016,-.085,-.0175],[-.024,-.118,-.013]]]){wire(a,b,.0016,hot,flick(3));wire(b,d,.0014,ember,flick(4))}
+ eyes(.119,-.0275,.0115,.005,.006,black,-1);for(let s of [-1,1])ball(s*.0115,.119,-.031,.0025,.0032,.002,hot,1.6,6,4);
+ for(let j=0;j<13;j++){let a=j*2.4,r=.021*sqrt(j/13),h=.022+.02*hash(j);limb([cos(a)*r,.15-r*.5,sin(a)*r+.004],[cos(a)*r*1.5,.15+h*.6,sin(a)*r+.008],[cos(a)*r*1.7+.007*sin(t*2+j),.152+h,sin(a)*r+.016],[.0072,.005,0],j%3?[.4,.35,.34]:ember,j%3?.08:flick(j),5)}
+ for(let j=0;j<16;j++){let u=(clock*(.13+.09*hash(j))+hash(j+20))%1,x=(hash(j+40)-.5)*.13+.02*sin(t+j),y=-.1+u*.32,q=P(x,y,.035*(hash(j+60)-.5)*2),r=.0062*k*(1-u);
+ let v=dir(t*1.5+j,.5);tri(mad(q,v,r),mad(q,cross(v,up),r),mad(q,up,r*1.3),j%3?ashen:hot,j%3?.12:1.4)}
+ // Branching cracks of fire burn in the air behind him.
+ let crack=(x,y,a,l,d,id)=>{if(!d)return;let X=x+sin(a)*l,Y=y+cos(a)*l,on=sin(t*1.4+id*1.7);if(on>-.75)wire([x,y,.04],[X,Y,.04+.006*hash(id)],.0007*d+.0003,d>2?hot:ember,1.25+.2*on);
+ crack(X,Y,a+.45+.35*hash(id+1),l*.72,d-1,id*2+1);crack(X,Y,a-.4-.4*hash(id+2),l*.66,d-1,id*2+2)};
+ for(let j=0;j<5;j++){let a=-1.9+j*.95;crack(.035*sin(a),.03+.05*cos(a),a,.045,4,j*31+1)}
+ shine(P(0,.035,-.02),fire,.3*k,.55);return
  }
- for(let j=0;j<4;j++)tri(P(0,.025),P(s*(.039+j*.012),-.094,.012*j),P(.058*s,-.036,.04),j%2?green():mint,.88)
- }else if(n===5){
- for(let j of [-1,1]){
- let tip=P(.21*s,.057+.136*j,.054+.083*cos(t*3)),v=P(s*.134,.035+.044*j,.057);
- tri(P(.025*s,.034),tip,v,c,.81);ray(tip,v,.005*k,ivory,1.21)
+ if(n===4){ // Tangle: a figure woven from living vine, with quartz for eyes and hands
+ let vine=[.23,.55,.24],young=[.5,.83,.35],pith=[.06,.15,.075],quartz=[.86,1,.95];
+ let twine=(a,b,e,r,q)=>{let L=bend(P(...a),P(...b),P(...e),8),Z=L.length-1;for(let j=0;j<3;j++)flow(L.map((v,i)=>{let d=unit(sub(L[min(Z,i+1)],L[max(0,i-1)])),[x,y]=basis(d),h=i*.75+j*T/3;return mad(mad(v,x,cos(h)*r*k*(1-i*.04)),y,sin(h)*r*k*(1-i*.04))}),[q*k,q*.72*k],j===2?young:vine,.1,5)};
+ let leaf=(q,d,s,col)=>{let w=cross(d,back),m=mad(q,d,s*.55),e=mad(q,d,s);w=len(w)<.05?side:unit(w);let f=mad(m,back,-s*.15);tri(q,mad(f,w,s*.27),e,col,.16);tri(q,e,mad(f,w,-s*.27),tint(col,.78),.16)};
+ let crystal=(q,d,s)=>{tube(q,mad(q,d,s*.7),s*.21,s*.25,quartz,6,.5);tube(mad(q,d,s*.7),mad(q,d,s),s*.25,0,quartz,6,.75)};
+ ball(0,.119,0,.024,.031,.025,pith,0,9,6);lathe([[.07,.028,.015],[.03,.028,.018],[-.004,.018,.014],[-.034,.024,.016]],pith,0,9);
+ for(let s of [-1,1])for(let j=0;j<6;j++){let L=[];for(let i=0;i<=10;i++){let u=i/10,a=s*u*2.7+j*T/6,w=.03+.016*cos(PI*(u*1.7-.15)),y=.074-u*.112;L.push(P(cos(a)*w,y,sin(a)*w*.64))}flow(L,[.0052*k,.0046*k],(j+(s>0))%3?vine:young,.1,5)}
+ for(let j=0;j<8;j++){let L=[];for(let i=0;i<=9;i++){let a=i/9*PI,h=j*T/8+a*.55;L.push(P(sin(a)*cos(h)*.0275,.119+cos(a)*.0355,sin(a)*sin(h)*.0285))}flow(L,[.0036*k,.0055*k,.0036*k],j%3?vine:young,.1,5)}
+ for(let s of [-1,1]){
+ let sw=.012*sin(t*.9+s);twine([s*.037,.064,0],[s*.068,.036,.003],[s*.068,-.006+sw,-.024],.0055,.0052);
+ let h=P(s*.068,-.01+sw,-.027);for(let j=0;j<5;j++)crystal(h,unit(add(W((j-2)*.35+s*.1,-1,-.35),O)),(.019+.007*(j%2))*k);
+ twine([s*.0155,-.028,0],[s*.023,-.08,-.006],[s*.022,-.138,.002],.0058,.006);for(let j=0;j<3;j++)limb([s*.022,-.134,0],[s*.022+(j-1)*.013,-.145,-.008],[s*.022+(j-1)*.021,-.147,-.022],[.005,.0036,.001],vine,.1,5);
+ crystal(P(s*.0108,.121,-.0265),unit(W(s*.12,.1,-1)),.0125*k);leaf(P(s*.042,.07,0),unit(W(s*.85,.42,.1)),.034*k,young);leaf(P(s*.036,.074,.006),unit(W(s*.5,.8,.2)),.026*k,vine)}
+ for(let j=0;j<4;j++)crystal(P((j-1.5)*.0055,.1035,-.0265),unit(W(0,-1,-.25)),.0062*k);
+ for(let j=0;j<12;j++){let a=j*2.4,r=.006+.02*j/12;leaf(P(cos(a)*r,.151-r*.42,sin(a)*r),unit(W(cos(a)*.75,.85-.03*j,sin(a)*.75+.05*sin(t+j))),(.026+.013*hash(j))*k,j%4===0?gold:j%2?young:vine)}
+ let L=[];for(let i=0;i<=20;i++){let u=i/20;L.push(P(.015+.125*sin(u*2.5),-.03-.1*sin(u*2.2)+.075*u+.016*sin(u*7+t*.6)*u,.028+.03*u))}
+ flow(L,[.0062*k,.0045*k,.001*k],vine,.1,6);for(let i=3;i<20;i+=2){leaf(L[i],unit(W(cos(i*2.1),sin(i*2.1)+.4,.2)),.024*k,i%4===1?young:vine);if(i%6===3)crystal(L[i],unit(W(sin(i),1,-.2)),.017*k)}
+ shine(P(0,.12,-.03),mint,.2*k,.45);shine(p,mint,.42*k,.22);return
  }
- dotAt(.044*s,.176,.024,.014,.044,ice)
- }else if(n===6){
- for(let j=0;j<4;j++){let a=s*(t*.39+j*.38);
- halo(P(0,.102,.017),.088+.011*j,j%2?c:ivory,unit(add(back,mul(side,sin(a)*.82))),.56)}
- }else if(n===7){
- for(let j=0;j<3;j++){
- let a=P(.055*s,.12,.026);
- for(let i=1;i<=9;i++){let b=P(s*(.061+.019*j+.026*sin(t-.5*i+j)),.12-i*.025,.024*i);L(a,b,.012-i*.0009,.011-i*.0009,j===1?ivory:c);a=b}
+ if(n===5){ // Glint: a drift of fog behind a porcelain mask, throwing light like a turned crystal
+ let china=[.97,.95,.92],fog=[.5,.72,.76],rainbow=[[1,.3,.34],[1,.62,.25],[1,.93,.38],[.38,1,.55],[.3,.8,1],[.42,.45,1],[.78,.4,1]];
+ lathe([[.088,.014,.014,.008],[.066,.042,.026,.008],[.025,.034,.026,.01],[-.02,.04,.032,.014],[-.066,.053,.041,.02],[-.1,.061,.045,.026]],fog,.34,16,.07,.22);
+ for(let j=0;j<12;j++){let a=j*T/12,x=cos(a),z=sin(a),f=t*.8+j*1.7;let o=drift(-.095,.22);limb([x*.054+o,-.088,z*.04+.024],[x*.066+o*1.3+.006*sin(f),-.128,z*.047+.034],[x*.05+o*1.7+.02*sin(f*.7),-.15-.04*hash(j),z*.04+.05],[.0165,.0105,0],j%2?fog:[.6,.79,.82],.36,6)}
+ ball(0,.12,.012,.032,.036,.026,[.35,.52,.57],.3,10,7);
+ // Mask: a shallow shell with gilt edge, narrow eyes and one hairline crack.
+ orb(P(0,.118,-.013),W(.0335,0),W(0,.043),W(0,0,.0175),china,.3,18,10);
+ let rimP=[];for(let i=0;i<=26;i++){let a=i*T/26;rimP.push(P(sin(a)*.034,.118+cos(a)*.0435,-.0125))}flow(rimP,[.0019*k,.0019*k],brass,.35,5);
+ for(let s of [-1,1]){limb([s*.0055,.1205,-.0305],[s*.012,.1265,-.0305],[s*.0205,.1235,-.0265],[.0012,.0036,.0008],black,-1,6);limb([s*.006,.1335,-.0295],[s*.013,.138,-.0285],[s*.021,.1335,-.0245],[.0006,.0014,.0004],brass,.4,4);
+ ball(s*.0165,.106,-.0275,.0042,.0042,.0025,[.95,.55,.52],.25,8,5);
+ let w=.018*sin(t*.7+s*1.3);limb([s*.036,.058,.006],[s*.082,.035,.012],[s*.088,.004+w,-.018],[.013,.012,.004],fog,.36,6);
+ for(let j=0;j<4;j++)limb([s*.088,.004+w,-.018],[s*.089+(j-1.5)*.0045,-.008+w,-.025],[s*.089+(j-1.5)*.0065,-.02+w,-.022],[.0042,.0032,.0016],china,.3,5)}
+ limb([-.0065,.0955,-.0285],[0,.0925,-.0305],[.0065,.0955,-.0285],[.0005,.0019,.0005],[.72,.2,.22],.3,5);
+ wire([.014,.158,-.0165],[.0085,.147,-.0245],.0005,dark,0);wire([.0085,.147,-.0245],[.0125,.139,-.027],.0005,dark,0);
+ // A slowly turning prism behind the head splits its light into bands.
+ for(let j=0;j<21;j++){let a=j*T/21+t*.11,r=.062+.009*sin(t*1.7+j*2.2),R=r+.032+.024*hash(j),w=.085;tri(P(sin(a-w)*r,.118+cos(a-w)*r,.045),P(sin(a+w)*r,.118+cos(a+w)*r,.045),P(sin(a)*R,.118+cos(a)*R,.05),rainbow[j%7],.8)}
+ for(let j=0;j<6;j++){let a=t*.5+j*T/6,q=P(cos(a)*.105,.01+.05*sin(a*2+j),sin(a)*.075);gem(q,.0052*k,.012*k,rainbow[(j*3)%7],.85,4)}
+ for(let j=0;j<12;j++)shine(P(.06*sin(j*2.4+t*.35),-.13+.02*j,.02*cos(j)),[.45,.8,.82],(.13+.05*hash(j))*k,.2);return
  }
- L(P(0,-.027),P(0,-.11),.043,.094,coat)
- }else if(n===8){
- for(let j=0;j<3;j++)dotAt(s*(.025+j*.024),.148,.004,.021,.087-j*.018,j===1?ice:c,1.18);
- dotAt(.109*s,.09+.02*sin(t+s),.014,.018,.043,violet)
- }else if(n===9){
- dotAt(.064*s,.038,.012,.043,.039,brass,.49);
- L(P(s*.06,.145),P(s*.066,.18),.021,.009,gold);
- L(P(.03*s,-.056),toe,.033,.024,coat)
- }else if(n===10){
- for(let j=0;j<6;j++){
- let a=j*PI/6+t*.21;dotAt(.155*s*sin(a),.08+.155*s*cos(a),.06,.012,.038,gold)
+ if(n===6){ // Loop: a Cryptic. Stiff robes, and an impossible turning diagram where the head should be
+ let robe=[.13,.09,.2],fold=[.23,.15,.34],line=[.79,.5,1],hem=[.52,.3,.78];
+ lathe([[.086,.012,.012],[.078,.05,.026],[.062,.057,.03],[.03,.044,.029],[0,.041,.029],[-.06,.054,.039],[-.12,.068,.049],[-.152,.074,.053]],(q)=>dot(q,side)*(q[1]+1)>.25?fold:robe,.1,20,.085);
+ for(let [y,w,d] of [[-.151,.077,.056],[-.142,.076,.054]]){let L=[];for(let i=0;i<=40;i++){let a=i*T/40,f=1+.06*(i%4<2?1:-1);L.push(P(cos(a)*w*f,y,sin(a)*d*f))}flow(L,[.0013*k,.0013*k],hem,.8,4)}
+ for(let s of [-1,1]){limb([s*.05,.07,0],[s*.082,.03,-.002],[s*.026,.006,-.045],[.018,.021,.023],robe,.1,8);limb([s*.028,.0065,-.0435],[s*.02,.005,-.0475],[s*.012,.004,-.05],[.0235,.0238,.0215],fold,.15,8);limb([s*.014,.005,-.049],[s*.006,.001,-.053],[0,-.004,-.0545],[.0062,.0052,.003],[.08,.05,.12],.1,6);
+ wire([s*.006,.075,-.0285],[s*.017,-.15,-.0555],.0011,hem,.8)}
+ let hub=[0,.143,0],node=(a,r,x,y)=>{let u=sin(a)*r,v=cos(a)*r,cx=cos(x),sx=sin(x),cy=cos(y),sy=sin(y),z=v*sx;return P(hub[0]+u*cy+z*sy,hub[1]+v*cx,hub[2]-u*sy+z*cy)};
+ orb(P(...hub),W(.012,0),W(0,.012),W(0,0,.012),black,-1,9,6);
+ // Nested star polygons turn against each other. Every outer point carries a smaller copy.
+ [[9,4,.06,.31],[7,3,.047,-.47],[5,2,.033,.83],[12,5,.07,-.17]].forEach(([m,q,r,v],i)=>{
+ let X=.55*sin(t*.23+i*1.6),Y=.75*sin(t*.19+i*2.3),at=j=>node(j*T/m+t*v,r*(1+.045*sin(t*1.6+j*2+i)),X,Y);
+ for(let j=0;j<m;j++){ray(at(j),at(j+q),(.001-.0001*i)*k,i%2?ivory:line,1.2);
+ if(i===0){let o=at(j),N=j=>{let a=j*T*2/5-t*1.1;return mad(mad(o,side,sin(a)*.0115*k),up,cos(a)*.0115*k)};for(let l=0;l<5;l++)ray(N(l),N(l+1),.0007*k,violet,1.3)}
+ if(i===3){let o=at(j),d=unit(sub(o,P(...hub)));tube(o,mad(o,d,(.012+.008*sin(t*2+j*1.3))*k),.0017*k,0,line,4,1.3)}}});
+ shine(P(...hub),violet,.3*k,.5);return
  }
- halo(P(0,.08,.076),s>0?.143:.169,c);
+ if(n===7){ // Orris: a jet-black gentleman in a sharp coat, skin and cloth alike sheened like oil on water
+ let eye=mul(back,-1),oil=(q)=>{let f=pow(1-abs(dot(q,eye)),1.4),h=q[1]*2.1+dot(q,side)*1.7+t*.12,b=.035;return [b+f*(.3+.3*cos(h*2.2)),b+f*(.3+.3*cos(h*2.2+2.1)),b*1.5+f*(.42+.36*cos(h*2.2+4.2))]},g=.42;
+ ball(0,.123,0,.0245,.0325,.0265,oil,g,14,10);limb([0,.099,.003],[0,.089,.003],[0,.078,.002],[.0092,.0085,.011],oil,g,9);ball(0,.1195,-.0262,.0035,.0065,.0045,oil,g,6,5);
+ lathe([[.083,.0125,.0125],[.0745,.041,.019],[.055,.041,.0225],[.028,.032,.0205],[.006,.0245,.018],[-.014,.0265,.0195],[-.03,.03,.021]],oil,g,18);
+ for(let j=0;j<10;j++){let a=(j/9-.5)*4.4,x=sin(a),z=cos(a),w=.007*sin(t*.9+j*.7);limb([x*.0285,-.014,z*.021],[x*.041,-.062,z*.03+.006],[x*.05+w,-.112,z*.036+.016],[.0125,.0125,.0095],oil,g,5)}
+ for(let s of [-1,1]){
+ limb([s*.04,.069,0],[s*.064,.031,.012],[s*.036,.003,.029],[.0125,.0105,.0085],oil,g,8);
+ limb([s*.0135,-.02,0],[s*.016,-.08,-.002],[s*.0155,-.142,.001],[.0135,.0108,.0082],oil,g,8);limb([s*.0155,-.139,.001],[s*.0165,-.148,-.01],[s*.018,-.1505,-.028],[.0085,.0082,.0042],oil,g,8);
+ tri(P(s*.004,.081,-.0165),P(s*.0225,.064,-.0225),P(s*.0025,.02,-.0232),[.13,.15,.24],.28);wire([s*.0225,.064,-.0228],[s*.0025,.02,-.0236],.0008,[.5,.62,.9],.8);
+ for(let i=0;i<5;i++)limb([s*.004+(i-2)*.002,.153,-.012],[s*(.012+i*.003),.1575-i*.0015,.001+i*.003],[s*(.013+i*.0032),.139-i*.004,.018+i*.002],[.0045,.0058,.002],oil,g,5)}
+ wire([0,.078,-.0195],[0,.046,-.0246],.0026,[.2,.32,.72],.5);for(let j=0;j<3;j++)ball(0,.02-j*.0125,-.0215,.0017,.0017,.0014,silver,.6,6,4);
+ eyes(.1245,-.0245,.0095,.0033,.0024,[.8,.92,1],1.3);
+ wire([.026,.004,.002],[.056,-.105,.05],.0021,oil([0,.4,.4]),.5);wire([.0255,.006,.0015],[.0225,.017,-.0035],.0026,silver,.5);wire([.017,.0035,-.002],[.034,.0085,.0045],.0017,silver,.6);
+ for(let j=0;j<7;j++){let u=(clock*.22+hash(j))%1;ball((hash(j+5)-.5)*.07,-.1-u*.085,.02,.0036*(1-u),.0058*(1-u)+.0004,.0036*(1-u),oil,g,6,5)}
+ shine(P(0,.02,.05),blue,.44*k,.24);return
  }
+ if(n===8){ // Facet: a small ball of white fire that sheds rings of light and streaks like a comet
+ let white=[1,.985,.93],warm=[1,.86,.52],beat=1+.07*sin(t*3.1),q=[0,.03,0];
+ ball(...q,.034*beat,.034*beat,.034*beat,white,1.65,16,11);
+ for(let j=0;j<22;j++){let a=j*2.39996,y=1-2*(j+.5)/22,r=sqrt(1-y*y),x=cos(a)*r,z=sin(a)*r,h=.016+.01*sin(t*4.3+j*2.7);
+ limb([x*.026,.03+y*.026,z*.026],[x*.04+.006,.033+y*.04,z*.04],[x*(.036+h*.4)+h*1.1,.036+y*(.036+h*.4)+h*.6,z*(.036+h*.4)],[.0115,.0072,0],j%3?warm:white,1.35,7)}
+ for(let j=0;j<4;j++){let u=(clock*.42+j/4)%1,r=.048+.125*u;ring(P(...q),unit(W(.45*sin(j*2.1+t*.2),.5*cos(j*1.7),1)),r*k,.0036*(1-u)*k+.0003,j%2?ice:warm,1.35,40)}
+ for(let j=0;j<9;j++){let a=j*T/9+t*.25,r=.02+.012*hash(j),l=.13+.13*hash(j+4)+.02*sin(t*2+j),Y=sin(a)*r;
+ limb([.012,.034+Y,cos(a)*r],[l*.55,.05+Y*1.7+.008*sin(t*1.7+j),cos(a)*r*1.6+.02],[l,.085+Y*1.2+.02*sin(t*1.5+j),cos(a)*r+.05],[.0062,.0034,0],j%3===0?ice:j%3===1?warm:white,1.2,5)}
+ for(let j=0;j<8;j++){let a=t*(.8+.1*j)+j*2.1,r=.068+.03*hash(j);gem(P(cos(a)*r,.03+sin(a*1.3)*r*.7,sin(a)*r),.0028*k,.0062*k,j%2?white:ice,1.6,4)}
+ shine(P(...q),warm,.62*k,.85);shine(P(...q),white,.27*k,1.2);return
  }
- shine(p,c,.42*k,.44)
+ if(n===9){ // Basalt: slabs of living rock over a molten core that shows through every joint
+ let rock=[.47,.42,.4],slate=[.33,.31,.33],lava=[1,.4,.07],heat=1.35+.22*sin(t*1.2);
+ let slab=(x,y,z,a,b,d,id,col=rock)=>{let r=(hash(id)-.5)*.5,u=W(cos(r)*a,sin(r)*a,0),v=W(-sin(r)*b,cos(r)*b,.0),q=P(x,y,z),f=W(0,0,-d);
+ let corner=(i,s)=>{let h=T*i/6+.3*(hash(id+i)-.5),e=.86+.26*hash(id*3+i);return mad(mad(mad(q,u,cos(h)*e*s),v,sin(h)*e*s),f,s<1?1:-.4)};
+ for(let i=0;i<6;i++){let A=corner(i,1),B=corner((i+1)%6,1),C=corner(i,.68),E=corner((i+1)%6,.68),m=tint(col,.86+.28*hash(id+i*7));quad(A,B,E,C,m,.03);tri(C,E,mad(q,f,1.13),tint(m,1.1),.03);tri(B,A,mad(q,f,-.7),m,.03)}};
+ ball(0,.034,0,.047,.047,.028,lava,heat,12,8);ball(0,-.018,0,.031,.022,.021,lava,heat,10,6);ball(0,.108,0,.024,.027,.022,lava,heat,10,7);
+ [[-.024,.057,-.017,.026,.021],[.025,.055,-.017,.026,.022],[0,.03,-.023,.017,.015],[-.03,.022,-.015,.017,.018],[.031,.02,-.015,.017,.018],[0,.004,-.021,.023,.012],[-.017,-.019,-.015,.0165,.0135],[.018,-.02,-.015,.0165,.0135]].forEach(([x,y,z,a,b],i)=>slab(x,y,z,a,b,.0125,i*11+3,i%3?rock:slate));
+ for(let j=0;j<7;j++)slab(-.036+.024*(j%4)+(j>3?.012:0),.056-.036*(j>3),.021,.0215,.024,-.012,j*13+90,slate);
+ slab(0,.128,-.013,.031,.0145,.0135,40);slab(-.0175,.1,-.0135,.0128,.0165,.0115,41,slate);slab(.0175,.1,-.0135,.0128,.0165,.0115,42,slate);slab(0,.0925,-.0175,.012,.0098,.0105,43);slab(0,.139,.004,.0265,.0145,.012,44,slate);slab(0,.112,.018,.028,.03,-.0095,45,slate);
+ for(let j=0;j<5;j++)tube(P((j-2)*.0115,.142,.003),P((j-2)*.0165,.161+.012*(j%2),.009),.0078*k,.0008*k,j%2?rock:slate,5,.03);
+ for(let s of [-1,1]){
+ ball(s*.0105,.1135,-.0245,.0052,.0026,.004,[1,.75,.3],1.8,8,5);
+ let sw=.007*sin(t*.8+s),A=[s*.055,.062,0],B=[s*.077,.022,-.004],C=[s*.072,-.02+sw,-.022];
+ limb(A,B,C,[.0125,.0105,.011],lava,heat,7);tube(P(...A),P(s*.071,.036,-.002),.0215*k,.0165*k,rock,6,.03,true);tube(P(s*.0765,.022,-.005),P(s*.0735,-.01+sw,-.018),.0168*k,.0205*k,slate,6,.03,true);
+ slab(s*.058,.0755,-.004,.027,.0165,.02,60+s,rock);slab(s*.0715,-.03+sw,-.0235,.0165,.0145,.0145,70+s,rock);
+ limb([s*.018,-.03,0],[s*.026,-.075,-.004],[s*.026,-.13,0],[.0135,.0115,.0115],lava,heat,7);tube(P(s*.0185,-.037,0),P(s*.0245,-.075,-.004),.0205*k,.0175*k,rock,6,.03,true);tube(P(s*.0255,-.0845,-.003),P(s*.026,-.126,0),.0185*k,.0215*k,slate,6,.03,true);slab(s*.0275,-.14,-.011,.0215,.0115,.021,80+s,rock)}
+ for(let j=0;j<8;j++){let u=(clock*.2+hash(j))%1;gem(P((hash(j+3)-.5)*.13,-.05+u*.25,.03*(hash(j+8)-.5)),.0023*k*(1-u),.0034*k*(1-u),lava,1.6,4)}
+ shine(P(0,.035,-.03),lava,.34*k,.5);return
+ }
+ // Peal: a small thunderhead with a calm gilded face, rung like a bell from within
+ let cloud=q=>mix([.2,.24,.36],[.7,.76,.88],clamp(.5+.5*q[1])),bell=[.86,.58,.22],bolt=[.82,.93,1],toll=.16*sin(t*1.5);
+ lathe([[.062,.02,.02],[.054,.041,.036],[.026,.047,.042],[-.014,.052,.047],[-.05,.063,.057],[-.078,.084,.076],[-.086,.088,.08]],bell,.16,26);
+ for(let [y,w,g] of [[-.084,.0885,.5],[-.05,.0645,.35],[.028,.0482,.35]]){let L=[];for(let i=0;i<=32;i++)L.push(P(cos(i*T/32)*w,y,sin(i*T/32)*w*.91));flow(L,[.0027*k,.0027*k],gold,g,5)}
+ for(let j=0;j<9;j++){let a=j*T/9+.2;gem(P(cos(a)*.0595,-.03,sin(a)*.0545),.0038*k,.0085*k,ice,1.3,4)}
+ wire([0,-.07,0],[toll*.24,-.126,0],.0026,brass,.3);ball(toll*.26,-.134,0,.0125,.0125,.0125,gold,.6,10,7);
+ ball(0,.11,-.002,.0275,.0345,.026,[1,.79,.42],.32,14,10);
+ for(let s of [-1,1]){limb([s*.0045,.115,-.0275],[s*.0115,.1115,-.0282],[s*.019,.1155,-.0235],[.0008,.0016,.0006],[.2,.09,.03],0,5);limb([s*.005,.125,-.0265],[s*.012,.1295,-.0258],[s*.02,.1255,-.0205],[.0007,.0014,.0005],[.36,.18,.05],0,4)}
+ limb([-.006,.0925,-.0258],[0,.0905,-.0268],[.006,.0925,-.0258],[.0004,.0015,.0004],[.36,.14,.05],0,5);gem(P(0,.1345,-.0265),.0036*k,.0075*k,ice,1.6,5);
+ [[-.036,.064,-.005,.025],[.037,.065,-.004,.026],[-.057,.054,.01,.019],[.058,.053,.01,.02],[0,.066,.023,.029],[-.024,.07,.02,.023],[.025,.069,.019,.023],[-.026,.142,.007,.019],[.024,.144,.008,.02],[0,.153,.003,.022],[-.033,.121,.013,.017],[.033,.122,.013,.017],[0,.13,.023,.026]].forEach(([x,y,z,r],i)=>{let w=.0022*sin(t*.9+i*1.9);ball(x,y+w,z,r,r*.8,r*.86,cloud,.13,10,7)});
+ for(let s of [-1,1]){let w=.014*sin(t*.8+s);limb([s*.06,.05,.004],[s*.092,.03,-.002],[s*.09,.0+w,-.026],[.0135,.0105,.0045],cloud,.15,7);ball(s*.09,-.004+w,-.029,.0065,.008,.006,[1,.79,.42],.32,8,5)}
+ for(let j=0;j<5;j++){let on=hash(Math.floor(clock*5+j*3.3)+j*17);if(on<.45)continue;let a=j*T/5+on*2,x=cos(a)*.06,y=.09+.05*sin(j*2),z=sin(a)*.035;for(let i=0;i<5;i++){let h=Math.floor(clock*14)+i*7+j*31,X=x+cos(a)*.016+(hash(h)-.5)*.022,Y=y-.004-.024*hash(h+1),Z=z+(hash(h+2)-.5)*.016;wire([x,y,z],[X,Y,Z],.0015-.0002*i,bolt,1.7);x=X;y=Y;z=Z}}
+ let u=(clock*.4)%1;ring(P(0,-.086),up,(.09+.09*u)*k,.0035*(1-u)*k,gold,1.2,36);
+ shine(P(0,.02),gold,.42*k,.34);if(hash(Math.floor(clock*5))>.8)shine(P(0,.13),bolt,.4*k,.6)
 }
 // Sewn rings of cloth follow a tapered silhouette. Ribbons are animated
 // individually, with less movement near the clasps at the shoulder.
